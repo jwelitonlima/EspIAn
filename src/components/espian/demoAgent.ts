@@ -38,7 +38,7 @@ export function createDemoAgent(source: Source): AskAgent {
       const p = paginasVistas(rows, 30, now).slice(0, 3), i = interesses(rows, 30, now).slice(0, 3);
       return {
         answer:
-          `Páginas mais vistas em 30 dias: ${p.map((x) => `${x.pagina} (${x.visitas})`).join(", ") || "sem dados"}.\n` +
+          `Páginas mais vistas em 30 dias: ${p.map((x) => `${x.nome} (${x.visitas})`).join(", ") || "sem dados"}.\n` +
           `Elementos mais clicados: ${i.map((x) => `${x.elemento} (${x.cliques})`).join(", ") || "sem dados"}.`,
         tools: [{ name: "paginas_mais_vistas", args: { dias: 30 } }, { name: "interesses", args: { dias: 30 } }],
       };

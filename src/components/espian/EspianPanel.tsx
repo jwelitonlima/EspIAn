@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Emoji, withEmoji } from "../Emoji";
+import { nomePagina } from "./stats";
 import { EspianAsk, type AskAgent } from "./EspianAsk";
 
 const TZ = "America/Fortaleza";
@@ -82,14 +82,47 @@ const place = (x: { city: string | null; region: string | null; country: string 
   [[x.city, x.region].filter(Boolean).join(" — "), x.country].filter(Boolean).join(" · ") || "—";
 const devName = (d: Device | undefined | null) =>
   d ? `#${d.num}${d.alias ? ` · ${d.alias}` : ""}` : "—";
-const kindChar = (k: string | null | undefined) => (k === "mobile" ? "📱" : "💻"); // texto puro (usado em <option>)
-const kindIcon = (k: string | null | undefined) => <Emoji char={kindChar(k)} />;
+const kindChar = (k: string | null | undefined) => (k === "mobile" ? "Celular" : "PC"); // texto puro (usado em <option>)
+
+/* Ícones de traço (estilo SF Symbols), sem imagens externas */
+const ICONS: Record<string, string> = {
+  phone: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2",
+  desktop: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 21h8M12 17v4",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  alert: "M12 3l10 18H2L12 3zM12 10v5M12 18h.01",
+  close: "M6 6l12 12M18 6L6 18",
+  chevron: "M9 6l6 6-6 6",
+};
+function Ico({ n, size = 16 }: { n: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}>
+      <path d={ICONS[n]} />
+    </svg>
+  );
+}
+function Logo() {
+  return (
+    <span className="ea-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="none" />
+      </svg>
+    </span>
+  );
+}
+const kindIcon = (k: string | null | undefined) => <span className="ea-kind"><Ico n={k === "mobile" ? "phone" : "desktop"} size={15} /></span>;
 
 type Eng = "alto" | "médio" | "baixo";
 const engOf = (s: Session): Eng =>
   (s.actions ?? 0) > 0 || (s.active_s ?? 0) >= 120 ? "alto" : (s.active_s ?? 0) >= 30 || (s.pages ?? 0) >= 3 ? "médio" : "baixo";
-const ENG_LABEL: Record<Eng, string> = { alto: "🔥 Alto", médio: "🙂 Médio", baixo: "💤 Baixo" };
-const CONF_LABEL: Record<string, string> = { alta: "✅ Alta", média: "⚠️ Média", nova: "🆕 Novo" };
+const ENG_LABEL: Record<Eng, string> = { alto: "Alto", médio: "Médio", baixo: "Baixo" };
+const ENG_TONE: Record<Eng, string> = { alto: "hot", médio: "blue", baixo: "dim" };
+const CONF_LABEL: Record<string, string> = { alta: "Alta", média: "Média", nova: "Novo" };
+const CONF_TONE: Record<string, string> = { alta: "good", média: "warn", nova: "blue" };
+const Pill = ({ tone, children }: { tone: string; children: ReactNode }) => <span className={`ea-pill ${tone}`}><i />{children}</span>;
+const EngPill = ({ s }: { s: Session }) => <Pill tone={ENG_TONE[engOf(s)]}>{ENG_LABEL[engOf(s)]}</Pill>;
+const ConfPill = ({ s }: { s: Session }) => (s.match_confidence && CONF_LABEL[s.match_confidence] ? <Pill tone={CONF_TONE[s.match_confidence]}>{CONF_LABEL[s.match_confidence]}</Pill> : <span className="text-muted-foreground">—</span>);
 
 /* ───────────────────────── Linha do tempo (a partir dos eventos) ───────────────────────── */
 
@@ -99,10 +132,10 @@ function describe(e: Ev): string | null {
   const ctx = m.ctx && m.ctx !== e.label ? ` (${cut(String(m.ctx), 40)})` : "";
   switch (e.type) {
     case "session_start": return "Sessão iniciada";
-    case "page_view": return `Abriu a página ${e.path}`;
+    case "page_view": return `Abriu a página ${nomePagina(e.path)}`;
     case "click": return `Clicou em ${lab}${ctx}`;
     case "hover": return `Passou o mouse em ${lab}${ctx} por ${fmtDur((e.value ?? 0) / 1000)}`;
-    case "scroll_depth": return `Rolou até ${e.value}% de ${e.path}`;
+    case "scroll_depth": return `Rolou até ${e.value}% de ${nomePagina(e.path)}`;
     case "modal_open": return `Abriu o painel ${lab}`;
     case "outbound_click": return `Abriu link externo ${lab}${ctx} → ${m.href ?? ""}`;
     case "outbound_open":
@@ -263,6 +296,48 @@ export const CSS = `
 .ea .col:focus-visible .hit{stroke:#fff;stroke-opacity:.4}
 .ea .hit{fill:transparent}
 .ea .good{color:var(--good)}
+
+/* ───── Acabamento premium (v2) ───── */
+.ea .ea-logo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#2d9bff,#0a60d6);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 6px 16px -6px rgba(10,132,255,.9)}
+.ea .ea-brand{display:inline-flex;align-items:center;gap:10px}
+.ea .ea-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-radius:20px}
+.ea .ea-seg{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:rgba(255,255,255,.08)}
+.ea .ea-segb{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ea-muted);white-space:nowrap}
+.ea .ea-segb:hover{color:var(--ea-fg)}
+.ea .ea-segb.on{background:#f5f5f7;color:#000;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.ea .ea-search{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:180px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid transparent;color:var(--ea-muted)}
+.ea .ea-search:focus-within{border-color:var(--ea-accent);box-shadow:0 0 0 4px rgba(10,132,255,.25)}
+.ea .ea-search input{flex:1;min-width:0;width:auto!important;padding:9px 0;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;font-size:14px}
+.ea select{appearance:none;-webkit-appearance:none;padding:8px 34px 8px 14px!important;border-radius:999px!important;font-size:13px;font-weight:500;background-color:rgba(255,255,255,.08)!important;border-color:transparent!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2398989f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;max-width:240px}
+.ea .ea-switch{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--ea-fg);cursor:pointer;user-select:none}
+.ea .ea-switch input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:42px;height:26px;margin:0;border-radius:999px;background:#3a3a3e;border:0;cursor:pointer;transition:background .2s}
+.ea .ea-switch input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.4);transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+.ea .ea-switch input[type=checkbox]:checked{background:var(--good)}
+.ea .ea-switch input[type=checkbox]:checked::after{transform:translateX(16px)}
+.ea .ea-switch input[type=checkbox]:focus-visible{outline:2px solid var(--ea-accent);outline-offset:2px}
+.ea .ea-pill{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:rgba(255,255,255,.07);color:var(--ea-fg)}
+.ea .ea-pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.ea .ea-pill.hot{color:#ff9a62;background:rgba(255,106,26,.14)}
+.ea .ea-pill.blue{color:#64b5ff;background:rgba(10,132,255,.15)}
+.ea .ea-pill.good{color:#5fe08a;background:rgba(48,209,88,.13)}
+.ea .ea-pill.warn{color:#ffd166;background:rgba(255,204,0,.12)}
+.ea .ea-pill.dim{color:var(--ea-muted);background:rgba(255,255,255,.06)}
+.ea .ea-kind{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--ea-fg);vertical-align:middle;margin-right:10px}
+.ea .ea-table{width:100%;min-width:780px;border-collapse:separate;border-spacing:0;font-size:14px}
+.ea .ea-table th{padding:16px 14px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--ea-muted);border-bottom:1px solid var(--ea-line);white-space:nowrap}
+.ea .ea-table th:first-child,.ea .ea-table td:first-child{padding-left:22px}
+.ea .ea-table th:last-child,.ea .ea-table td:last-child{padding-right:22px}
+.ea .ea-table td{padding:15px 14px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.ea .ea-table tbody tr{cursor:pointer;transition:background .15s}
+.ea .ea-table tbody tr:hover{background:rgba(255,255,255,.05)}
+.ea .ea-table tbody tr:last-child td{border-bottom:0}
+.ea .ea-table tbody tr:focus-visible{outline:2px solid var(--ea-accent);outline-offset:-2px}
+.ea .ea-table .r{text-align:right}
+.ea .ea-when b{display:block;font-weight:600;letter-spacing:-.01em}
+.ea .ea-when span{font-size:12px;color:var(--ea-muted)}
+.ea .ea-dev{font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.ea .ea-dev small{font-weight:500;font-size:12px;color:var(--ea-muted);margin-left:6px}
+.ea .ea-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 
 @keyframes ea-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ea-fade{from{opacity:0}to{opacity:1}}
@@ -558,14 +633,14 @@ function Overview({ rows, devMap, days, demo }: { rows: Session[]; devMap: Map<s
     const peakD = series.reduce((b, c, i) => (c.value > series[b].value ? i : b), 0);
     const highlights: { k: string; v: string; sub?: string }[] = [];
     const pgs = topN(pagesM, 1);
-    if (pgs.length) highlights.push({ k: "Página mais vista", v: pgs[0].label, sub: `${pgs[0].value} ${pgs[0].value === 1 ? "visita" : "visitas"}` });
+    if (pgs.length) highlights.push({ k: "Página mais vista", v: nomePagina(pgs[0].label), sub: `${pgs[0].value} ${pgs[0].value === 1 ? "visita" : "visitas"}` });
     if (hours[peakH]?.value > 0) highlights.push({ k: "Horário de pico", v: `${String(peakH).padStart(2, "0")}h`, sub: `${hours[peakH].value} ${hours[peakH].value === 1 ? "visita" : "visitas"} nesse horário` });
     if (series[peakD]?.value > 0) highlights.push({ k: "Melhor dia", v: series[peakD].label, sub: `${series[peakD].value} ${series[peakD].value === 1 ? "visita" : "visitas"}` });
     return {
       highlights,
       visits: rows.length, devices: uniq.size, recurringPct: pct(recurring, uniq.size), actions,
       avgActive: activeN ? Math.round(activeSum / activeN) : 0, mobile, desktop, series, hours,
-      pages: topN(pagesM), cities: topN(cities), browsers: topN(browsers), sources: topN(sources),
+      pages: topN(pagesM).map((x) => ({ ...x, label: nomePagina(x.label) })), cities: topN(cities), browsers: topN(browsers), sources: topN(sources),
     };
   }, [rows, devMap, days]);
 
@@ -640,7 +715,7 @@ function VisitDrawer({ s, dev, source, onClose, onOpenDevice }: { s: Session; de
               {place(s)} · {s.visit_no ? `${s.visit_no}ª visita do aparelho` : "visita"} · sessão {s.sid.slice(0, 8)}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md border border-border px-2 py-1 text-sm hover:bg-muted" aria-label="Fechar">✕</button>
+          <button type="button" onClick={onClose} className="rounded-full border border-border p-2 hover:bg-muted" aria-label="Fechar"><Ico n="close" size={14} /></button>
         </div>
 
         <div className="mb-4 ea-glass p-4 text-sm">
@@ -650,7 +725,7 @@ function VisitDrawer({ s, dev, source, onClose, onOpenDevice }: { s: Session; de
           </div>
           <p className="text-muted-foreground">{[dev?.model, dev?.os ?? s.os, dev?.browser ?? s.browser, dev?.screen].filter(Boolean).join(" · ")}</p>
           <p className="mt-1">
-            {withEmoji(CONF_LABEL[s.match_confidence ?? ""] ?? "❔")}
+            <ConfPill s={s} />
             {s.match_reason ? <span className="text-muted-foreground"> · reconhecido por {s.match_reason}</span> : null}
           </p>
           <p className="text-muted-foreground">Origem: {s.referrer || "Direto"}{s.utm ? ` (utm: ${s.utm})` : ""}</p>
@@ -658,12 +733,12 @@ function VisitDrawer({ s, dev, source, onClose, onOpenDevice }: { s: Session; de
 
         <div className="mb-4 grid grid-cols-3 gap-2 text-center text-sm">
           {[
-            ["Duração", fmtDur(s.duration_s)], ["Tempo ativo", fmtDur(s.active_s)], ["Interesse", ENG_LABEL[engOf(s)]],
+            ["Duração", fmtDur(s.duration_s)], ["Tempo ativo", fmtDur(s.active_s)], ["Interesse", <EngPill key="i" s={s} />],
             ["Páginas", String(s.pages ?? "—")], ["Cliques", String(s.clicks ?? "—")], ["Ações", String(s.actions ?? "—")],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-lg border border-border bg-card p-2">
+          ].map(([k, v], i) => (
+            <div key={i} className="rounded-lg border border-border bg-card p-2">
               <div className="text-xs text-muted-foreground">{k}</div>
-              <div className="font-semibold">{withEmoji(v)}</div>
+              <div className="font-semibold">{v}</div>
             </div>
           ))}
         </div>
@@ -676,7 +751,7 @@ function VisitDrawer({ s, dev, source, onClose, onOpenDevice }: { s: Session; de
               <tbody>
                 {pages.map((p) => (
                   <tr key={p.p} className="border-t border-border">
-                    <td className="py-1">{p.p}{p.views > 1 ? ` ×${p.views}` : ""}</td>
+                    <td className="py-1">{nomePagina(p.p)}{p.views > 1 ? ` ×${p.views}` : ""}</td>
                     <td className="py-1 text-right">{fmtDur(p.time)}</td>
                     <td className="py-1 text-right">{p.scroll ? `${p.scroll}%` : "—"}</td>
                   </tr>
@@ -707,7 +782,7 @@ function VisitDrawer({ s, dev, source, onClose, onOpenDevice }: { s: Session; de
           {timeline.map((t, i) => (
             <li key={i} className={`flex gap-3 ${t.important ? "font-medium" : ""}`}>
               <span className="w-16 shrink-0 font-mono text-xs text-muted-foreground">{F.time.format(new Date(t.t))}</span>
-              <span>{t.important ? <><Emoji char="🎯" />{" "}</> : null}{t.text}</span>
+              <span>{t.important ? <i className="ea-dot" style={{ display: "inline-block", marginRight: 8, background: "var(--s2)", animation: "none" }} aria-hidden="true" /> : null}{t.text}</span>
             </li>
           ))}
         </ol>
@@ -724,29 +799,29 @@ function VisitsTab({ rows, devMap, onOpen }: { rows: Session[]; devMap: Map<stri
   const [limit, setLimit] = useState(50);
   if (!rows.length) return <p className="ea-glass p-8 text-center text-sm text-muted-foreground">Nenhuma visita com esses filtros.</p>;
   return (
-    <div className="ea-glass">
+    <div className="ea-glass" style={{ overflow: "hidden" }}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="ea-table">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th className="p-3">Início</th><th>Aparelho</th><th>Local</th><th className="text-right">Duração</th>
-              <th className="text-right">Págs.</th><th className="text-right">Ações</th><th>Interesse</th><th className="pr-3">Reconhecimento</th>
+            <tr>
+              <th>Quando</th><th>Aparelho</th><th>Local</th><th className="r">Duração</th>
+              <th className="r">Págs.</th><th className="r">Ações</th><th>Interesse</th><th>Reconhecimento</th>
             </tr>
           </thead>
           <tbody>
             {rows.slice(0, limit).map((s) => {
               const d = s.device_id ? devMap.get(s.device_id) : undefined;
+              const [dia, hora] = F.dateTime.format(new Date(s.started_at)).split(", ");
               return (
-                <tr key={s.sid} tabIndex={0} onClick={() => onOpen(s)} onKeyDown={(e: any) => e.key === "Enter" && onOpen(s)}
-                    className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none">
-                  <td className="whitespace-nowrap p-3">{F.dateTime.format(new Date(s.started_at))}{!s.ended_at && <span className="ml-1 text-xs text-muted-foreground">· em andamento</span>}</td>
-                  <td className="whitespace-nowrap">{kindIcon(s.device_kind)} {devName(d)}{s.visit_no ? <span className="text-muted-foreground"> · {s.visit_no}ª</span> : null}{d?.is_owner ? <span className="ml-1 text-xs text-muted-foreground">(seu)</span> : null}</td>
-                  <td className="max-w-[200px] truncate text-muted-foreground">{place(s)}</td>
-                  <td className="text-right">{s.ended_at ? fmtDur(s.duration_s) : "—"}</td>
-                  <td className="text-right">{s.pages ?? "—"}</td>
-                  <td className="text-right">{s.actions ?? "—"}</td>
-                  <td className="whitespace-nowrap">{s.ended_at ? withEmoji(ENG_LABEL[engOf(s)]) : "—"}</td>
-                  <td className="whitespace-nowrap pr-3">{withEmoji(CONF_LABEL[s.match_confidence ?? ""] ?? "—")}</td>
+                <tr key={s.sid} tabIndex={0} onClick={() => onOpen(s)} onKeyDown={(e: any) => e.key === "Enter" && onOpen(s)}>
+                  <td className="ea-when"><b>{hora ?? dia}</b><span>{hora ? dia : ""}{!s.ended_at ? " · em andamento" : ""}</span></td>
+                  <td><span className="ea-dev">{kindIcon(s.device_kind)}{devName(d)}{s.visit_no ? <small>{s.visit_no}ª visita</small> : null}{d?.is_owner ? <small>seu</small> : null}</span></td>
+                  <td className="text-muted-foreground" style={{ maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{place(s)}</td>
+                  <td className="r">{s.ended_at ? fmtDur(s.duration_s) : "—"}</td>
+                  <td className="r">{s.pages ?? "—"}</td>
+                  <td className="r">{s.actions ?? "—"}</td>
+                  <td>{s.ended_at ? <EngPill s={s} /> : <span className="text-muted-foreground">—</span>}</td>
+                  <td><ConfPill s={s} /></td>
                 </tr>
               );
             })}
@@ -755,7 +830,7 @@ function VisitsTab({ rows, devMap, onOpen }: { rows: Session[]; devMap: Map<stri
       </div>
       {rows.length > limit && (
         <div className="border-t border-border p-3 text-center">
-          <button type="button" onClick={() => setLimit(limit + 50)} className="rounded-md border border-border px-3 py-1 text-sm hover:bg-muted">Mostrar mais ({rows.length - limit})</button>
+          <button type="button" onClick={() => setLimit(limit + 50)} className="rounded-full border border-border px-4 py-1.5 text-sm hover:bg-muted">Mostrar mais ({rows.length - limit})</button>
         </div>
       )}
     </div>
@@ -828,7 +903,7 @@ function DeviceRow({ d, source, onSave, onOpenSession, focus }: { d: Device; sou
                       <span>{F.full.format(new Date(s.started_at))}</span>
                       <span className="text-muted-foreground">{place(s)}</span>
                       <span className="ml-auto text-muted-foreground">{s.ended_at ? `${fmtDur(s.duration_s)} · ${s.pages ?? 0} págs. · ${s.actions ?? 0} ações` : "em andamento"}</span>
-                      <span>{withEmoji(CONF_LABEL[s.match_confidence ?? ""] ?? "")}</span>
+                      <ConfPill s={s} />
                     </button>
                   </li>
                 ))}
@@ -948,40 +1023,44 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
   }, [devices, hideOwner, kind, q]);
 
   const TABS: [typeof tab, string][] = [["overview", "Visão geral"], ["visits", `Visitas (${rows.length})`], ["devices", `Aparelhos (${visibleDevices.length})`], ...(agent ? [["ask", "Pergunte à IA"] as [typeof tab, string]] : [])];
-  const sel = "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
+  const sel = "text-sm";
 
   return (
     <div className="text-foreground">
       <header className="ea-header">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <h1 className="ea-brand"><Emoji char="🕵️" /> Esp<i>IA</i>n <span className="text-sm font-normal text-muted-foreground" style={{ letterSpacing: 0 }}>painel</span></h1>
+          <h1 className="ea-brand"><Logo /> <span>Esp<i>IA</i>n</span> <span className="text-sm font-normal text-muted-foreground" style={{ letterSpacing: 0 }}>painel</span></h1>
           {!demo && <span className="ea-live"><span className="ea-dot" aria-hidden="true" /> Ao vivo</span>}
-          {demo && <span className="ea-badge"><Emoji char="🔒" /> Dados artificiais para preservar os verdadeiros visitantes do site</span>}
+          {demo && <span className="ea-badge"><Ico n="lock" size={12} /> Dados artificiais para preservar os verdadeiros visitantes do site</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-            <button type="button" onClick={load} className="border border-border">↻ Atualizar</button>
+            <button type="button" onClick={load} className="border border-border"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ico n="refresh" size={13} /> Atualizar</span></button>
             {actions}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 px-4 py-5">
-        {/* Filtros: uma linha só, acima de tudo; valem para todas as abas */}
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Período" value={period} onChange={(e: any) => setPeriod(e.target.value)} className={sel}>
-            {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-          </select>
+        {/* Filtros: uma barra só, acima de tudo; valem para todas as abas */}
+        <div className="ea-toolbar ea-glass">
+          <div className="ea-seg" role="group" aria-label="Período">
+            {PERIODS.map((p) => (
+              <button key={p.id} type="button" aria-pressed={period === p.id} className={`ea-segb ${period === p.id ? "on" : ""}`} onClick={() => setPeriod(p.id)}>{p.label}</button>
+            ))}
+          </div>
+          <label className="ea-search"><Ico n="search" size={15} />
+            <input value={q} onChange={(e: any) => setQ(e.target.value)} placeholder="Buscar cidade, página, aparelho…" aria-label="Buscar" />
+          </label>
           <select aria-label="Aparelho" value={deviceId} onChange={(e: any) => setDeviceId(e.target.value)} className={sel}>
             <option value="all">Todos os aparelhos</option>
-            {devices.map((d) => <option key={d.id} value={d.id}>{kindChar(d.device_kind)} {devName(d)} — {d.model ?? ""}</option>)}
+            {devices.map((d) => <option key={d.id} value={d.id}>{kindChar(d.device_kind)} · {devName(d)}{d.model ? ` — ${d.model}` : ""}</option>)}
           </select>
-          <select aria-label="Tipo" value={kind} onChange={(e: any) => setKind(e.target.value)} className={sel}>
-            <option value="all">Celular e computador</option>
-            <option value="mobile">Só celular</option>
-            <option value="desktop">Só computador</option>
-          </select>
-          <input value={q} onChange={(e: any) => setQ(e.target.value)} placeholder="Buscar cidade, página, aparelho…" className={`${sel} w-56`} />
-          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyActions} onChange={(e: any) => setOnlyActions(e.target.checked)} /> Só com ações de interesse</label>
-          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={hideOwner} onChange={(e: any) => setHideOwner(e.target.checked)} /> Ocultar meus aparelhos</label>
+          <div className="ea-seg" role="group" aria-label="Tipo de aparelho">
+            {([["all", "Todos"], ["mobile", "Celular"], ["desktop", "Computador"]] as const).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={kind === id} className={`ea-segb ${kind === id ? "on" : ""}`} onClick={() => setKind(id)}>{label}</button>
+            ))}
+          </div>
+          <label className="ea-switch"><input type="checkbox" checked={onlyActions} onChange={(e: any) => setOnlyActions(e.target.checked)} /> Só com ações de interesse</label>
+          <label className="ea-switch"><input type="checkbox" checked={hideOwner} onChange={(e: any) => setHideOwner(e.target.checked)} /> Ocultar meus aparelhos</label>
         </div>
 
         <nav className="ea-tabs" role="tablist">
@@ -993,7 +1072,7 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
           ))}
         </nav>
 
-        {error && <p role="alert" className="rounded-md border border-border bg-card p-3 text-sm"><Emoji char="⚠️" /> {error}</p>}
+        {error && <p role="alert" className="ea-glass flex items-center gap-2 p-3 text-sm" style={{ color: "#ffb48a" }}><Ico n="alert" size={16} /> {error}</p>}
         {!demo && !loading && !error && !sessions.length && !devices.length && (
           <p className="rounded-md border border-border bg-card p-3 text-sm text-muted-foreground">
             Nenhum dado ainda. Se já houve visitas, confira se o e-mail da função <code>is_espian_admin()</code> no Supabase é o mesmo deste login.
