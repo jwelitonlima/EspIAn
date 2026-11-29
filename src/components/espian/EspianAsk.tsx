@@ -3,7 +3,6 @@
 // Na demo pública, as respostas são EXEMPLOS calculados no navegador sobre os dados fictícios (sem IA, sem rede).
 
 import { useEffect, useRef, useState } from "react";
-import { Emoji } from "../Emoji";
 
 export type AskMsg = { role: "user" | "model"; text: string };
 export type AskTool = { name: string; args: unknown };
@@ -12,24 +11,28 @@ export type AskAgent = (history: AskMsg[]) => Promise<{ answer: string; tools: A
 type Turn = { role: "user" | "model"; text: string; tools?: AskTool[]; model?: string; ms?: number; note?: string; error?: boolean };
 
 const ASK_CSS = `
-.ea .ask{display:flex;flex-direction:column;gap:14px;padding:18px}
-.ea .ask-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.ea .ask-head h2{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0}
-.ea .ask-note{font-size:12px;color:var(--ea-muted)}
+.ea .ask{display:flex;flex-direction:column;gap:16px;padding:clamp(18px,3vw,28px)}
+.ea .ask-head{display:flex;flex-direction:column;gap:6px}
+.ea .ask-head h2{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.045em;line-height:1.05;margin:0}
+.ea .ask-note{font-size:14px;line-height:1.55;color:var(--ea-muted);max-width:64ch}
+.ea .ask-flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ea-muted)}
+.ea .ask-flow span{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--ea-line);color:var(--ea-fg)}
+.ea .ask-flow i{font-style:normal;color:var(--s2)}
 .ea .ask-chips{display:flex;flex-wrap:wrap;gap:8px}
-.ea .ask-chip{padding:6px 12px;border:1px solid var(--ea-line);border-radius:999px;font-size:13px;color:var(--ea-fg);background:rgba(255,255,255,.04)}
-.ea .ask-chip:hover{background:rgba(255,255,255,.09)}
+.ea .ask-chip{padding:8px 15px;border:1px solid var(--ea-line);border-radius:999px;font-size:13px;font-weight:500;color:var(--ea-fg);background:rgba(255,255,255,.05)}
+.ea .ask-chip:hover{background:rgba(255,255,255,.12)}
 .ea .ask-chip:disabled{opacity:.5;cursor:default}
-.ea .ask-log{display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:52vh;overflow-y:auto;padding-right:2px}
-.ea .ask-msg{max-width:min(640px,92%);padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
-.ea .ask-msg.user{align-self:flex-end;background:linear-gradient(135deg,rgba(57,135,229,.5),rgba(98,80,214,.45));border-bottom-right-radius:4px}
-.ea .ask-msg.model{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--ea-line);border-bottom-left-radius:4px}
-.ea .ask-msg.err{border-color:rgba(217,89,38,.6)}
-.ea .ask-tools{display:block;margin-top:8px;padding-top:6px;border-top:1px solid var(--ea-line);font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ea-muted);white-space:normal}
-.ea .ask-form{display:flex;gap:8px}
-.ea .ask-form input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--ea-line);font-size:14px}
-.ea .ask-form button{padding:9px 16px;border-radius:10px;font-size:14px;font-weight:500;background:linear-gradient(135deg,#3987e5,#6250d6);color:#fff}
-.ea .ask-form button:disabled{opacity:.5;cursor:default}
+.ea .ask-log{display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:56vh;overflow-y:auto;padding-right:2px}
+.ea .ask-msg{max-width:min(660px,92%);padding:11px 15px;border-radius:20px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;animation:ea-rise .3s cubic-bezier(.2,.7,.2,1) both}
+.ea .ask-msg.user{align-self:flex-end;background:var(--ea-accent);color:#fff;border-bottom-right-radius:6px}
+.ea .ask-msg.model{align-self:flex-start;background:#262629;border-bottom-left-radius:6px}
+.ea .ask-msg.err{box-shadow:0 0 0 1px rgba(255,106,26,.7) inset}
+.ea .ask-tools{display:block;margin-top:9px;padding-top:7px;border-top:1px solid rgba(255,255,255,.1);font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ea-muted);white-space:normal}
+.ea .ask-form{display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--ea-line)}
+.ea .ask-form input{flex:1;min-width:0;padding:10px 16px;border-radius:999px;border:0;background:transparent;font-size:14.5px}
+.ea .ask-form input:focus-visible{box-shadow:none}
+.ea .ask-form button{padding:10px 20px;border-radius:999px;font-size:14px;font-weight:600;background:#f5f5f7;color:#000}
+.ea .ask-form button:disabled{opacity:.4;cursor:default}
 `;
 
 const fmtArgs = (a: unknown) => {
@@ -65,7 +68,7 @@ export function EspianAsk({ agent, suggestions, demo = false }: { agent: AskAgen
     <section className="ea-glass ask">
       <style>{ASK_CSS}</style>
       <div className="ask-head">
-        <h2><Emoji char="🤖" /> Pergunte ao EspIAn</h2>
+        <h2>Pergunte ao EspIAn.</h2>
         <span className="ask-note">
           {demo
             ? "Exemplo: respostas calculadas sobre os dados fictícios, sem IA. No painel real, quem responde é o Gemini, com as mesmas ferramentas."
@@ -77,8 +80,18 @@ export function EspianAsk({ agent, suggestions, demo = false }: { agent: AskAgen
         {suggestions.map((s) => <button key={s} type="button" className="ask-chip" disabled={busy} onClick={() => send(s)}>{s}</button>)}
       </div>
 
+      <div className="ask-flow" aria-label="Como o agente responde">
+        <span>Você pergunta</span><i>→</i><span>A IA escolhe as ferramentas</span><i>→</i><span>O código calcula</span><i>→</i><span>A IA explica</span>
+      </div>
+
       <div className="ask-log" aria-live="polite">
-        {!turns.length && <p className="ask-note">Escolha uma pergunta acima ou escreva a sua.</p>}
+        {!turns.length && (
+          <div className="ask-msg model">
+            {demo
+              ? "Oi! Eu sou o analista do EspIAn. Aqui, neste exemplo, respondo com os dados fictícios, sem IA. Toque em uma das perguntas acima."
+              : "Oi! Eu sou o analista do EspIAn, um agente de IA que consulta os dados do seu painel por ferramentas de leitura. Posso resumir um período, mostrar as páginas mais vistas, o que mais despertou interesse, as visitas em destaque e comparar duas semanas. Os números vêm do código; eu só explico. Por onde quer começar?"}
+          </div>
+        )}
         {turns.map((t, i) => (
           <div key={i} className={`ask-msg ${t.role}${t.error ? " err" : ""}`}>
             {t.text}
