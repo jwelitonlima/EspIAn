@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Emoji, withEmoji } from "../Emoji";
+import { EspianAsk, type AskAgent } from "./EspianAsk";
 
 const TZ = "America/Fortaleza";
 
@@ -749,10 +750,12 @@ export type PanelProps = {
   demo?: boolean;
   /** Lê ?sid= da URL para abrir uma visita direto (link do Telegram). */
   deepLink?: boolean;
+  /** Agente de IA ("Pergunte ao EspIAn"). Sem ele, a aba não aparece. */
+  agent?: { run: AskAgent; suggestions: string[] };
 };
 
-export function EspianPanel({ source, onUnauthorized, actions, demo = false, deepLink = false }: PanelProps) {
-  const [tab, setTab] = useState<"overview" | "visits" | "devices">("overview");
+export function EspianPanel({ source, onUnauthorized, actions, demo = false, deepLink = false, agent }: PanelProps) {
+  const [tab, setTab] = useState<"overview" | "visits" | "devices" | "ask">("overview");
   const [period, setPeriod] = useState("30");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
@@ -841,7 +844,7 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
     });
   }, [devices, hideOwner, kind, q]);
 
-  const TABS: [typeof tab, string][] = [["overview", "Visão geral"], ["visits", `Visitas (${rows.length})`], ["devices", `Aparelhos (${visibleDevices.length})`]];
+  const TABS: [typeof tab, string][] = [["overview", "Visão geral"], ["visits", `Visitas (${rows.length})`], ["devices", `Aparelhos (${visibleDevices.length})`], ...(agent ? [["ask", "Pergunte à IA"] as [typeof tab, string]] : [])];
   const sel = "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
   return (
@@ -896,6 +899,7 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
         <div style={{ opacity: loading ? 0.6 : 1, transition: "opacity .15s" }}>
           {tab === "overview" && <Overview rows={rows} devMap={devMap} days={days} />}
           {tab === "visits" && <VisitsTab rows={rows} devMap={devMap} onOpen={(s) => setOpenSid(s.sid)} />}
+          {tab === "ask" && agent && <EspianAsk agent={agent.run} suggestions={agent.suggestions} demo={demo} />}
           {tab === "devices" && (
             <div className="space-y-3">
               {!visibleDevices.length && <p className="ea-glass p-8 text-center text-sm text-muted-foreground">Nenhum aparelho com esses filtros.</p>}

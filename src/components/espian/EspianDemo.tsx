@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { EspianPanel, EspianShell } from "./EspianPanel";
 import { createDemoSource, buildDemoTelegram } from "./demoData";
 import { withEmoji } from "../Emoji";
+import { createDemoAgent, DEMO_PERGUNTAS } from "./demoAgent";
 
 const TG_CSS = `
 .ea .tg-wrap{padding:22px;display:grid;gap:22px;grid-template-columns:1fr;align-items:start}
@@ -75,10 +76,11 @@ function TelegramExamples() {
 export default function EspianDemo() {
   // Fonte criada uma vez por montagem: edições feitas na demo somem ao recarregar
   const source = useMemo(() => createDemoSource(), []);
+  const agent = useMemo(() => ({ run: createDemoAgent(source), suggestions: DEMO_PERGUNTAS }), [source]);
   return (
     <div className="w-full space-y-6 text-left">
       <EspianShell embedded>
-        <EspianPanel source={source} demo />
+        <EspianPanel source={source} demo agent={agent} />
       </EspianShell>
       <EspianShell embedded>
         <style>{TG_CSS}</style>

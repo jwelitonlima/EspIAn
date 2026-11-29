@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Emoji } from "@/components/Emoji";
+import type { AskAgent } from "@/components/espian/EspianAsk";
 import { EspianPanel, EspianShell, type Device, type DevicePatch, type Ev, type Session, type Source } from "@/components/espian/EspianPanel";
 
 // Aceita a URL com ou sem "/rest/v1/" no final (a tela "Data API" do Supabase mostra com esse sufixo)
@@ -105,6 +106,22 @@ const supabaseSource: Source = {
     (await rest<Device[]>(`devices?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: patch, prefer: "return=representation" }))?.[0] ?? null,
 };
 
+/* ───────────────────────── Agente de IA (api/agent.ts → Gemini) ───────────────────────── */
+
+const askAgent: AskAgent = async (history) => {
+  await ensureFresh();
+  const r = await fetch("/api/agent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth!.access_token}` },
+    body: JSON.stringify({ messages: history }),
+  });
+  const j: any = await r.json().catch(() => ({}));
+  if (r.status === 401) { saveAuth(null); throw new Error("Sessão expirada"); }
+  if (!r.ok) throw new Error(String(j.error || `Erro ${r.status}`));
+  return { answer: String(j.answer ?? ""), tools: Array.isArray(j.tools) ? j.tools : [] };
+};
+const ASK_SUGGESTIONS = ["Como foi a última semana?", "Quais páginas e projetos mais interessaram?", "Quais visitas merecem atenção?", "Compare esta semana com a anterior"];
+
 /* ───────────────────────── Entrada ───────────────────────── */
 
 function Login({ onDone }: { onDone: () => void }) {
@@ -189,7 +206,7 @@ function AdminInner() {
     );
   }
   return authed
-    ? <EspianPanel source={supabaseSource} deepLink onUnauthorized={logout} actions={<AdminActions onLogout={logout} />} />
+    ? <EspianPanel source={supabaseSource} deepLink onUnauthorized={logout} actions={<AdminActions onLogout={logout} />} agent={{ run: askAgent, suggestions: ASK_SUGGESTIONS }} />
     : <Login onDone={() => setAuthed(true)} />;
 }
 
