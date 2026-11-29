@@ -118,7 +118,7 @@ const askAgent: AskAgent = async (history) => {
   const j: any = await r.json().catch(() => ({}));
   if (r.status === 401) { saveAuth(null); throw new Error("Sessão expirada"); }
   if (!r.ok) throw new Error(String(j.error || `Erro ${r.status}`));
-  return { answer: String(j.answer ?? ""), tools: Array.isArray(j.tools) ? j.tools : [], model: typeof j.model === "string" ? j.model : undefined, ms: typeof j.ms === "number" ? j.ms : undefined };
+  return { answer: String(j.answer ?? ""), tools: Array.isArray(j.tools) ? j.tools : [], model: typeof j.model === "string" ? j.model : undefined, ms: typeof j.ms === "number" ? j.ms : undefined, note: typeof j.note === "string" ? j.note : undefined };
 };
 const ASK_SUGGESTIONS = ["Como foi a última semana?", "Quais páginas e projetos mais interessaram?", "Quais visitas merecem atenção?", "Compare esta semana com a anterior"];
 

@@ -10,8 +10,8 @@
 //
 // Variáveis: SUPABASE_URL, SUPABASE_SERVICE_KEY, GEMINI_API_KEY
 //   Para checar o admin: SUPABASE_ANON_KEY (ou VITE_SUPABASE_ANON_KEY, que já existe na Vercel)
-//   Opcional: GEMINI_MODEL (padrão gemini-4-argon), GEMINI_FALLBACK_MODEL (padrão gemini-3.6-flash), GEMINI_THINKING_LEVEL (padrão low)
-//   Ordem de tentativa: principal → reserva → gemini-3.5-flash-lite (rede de segurança fixa)
+//   Opcional: GEMINI_MODEL (padrão gemini-3.6-flash), GEMINI_FALLBACK_MODEL (padrão gemini-3.5-flash-lite), GEMINI_THINKING_LEVEL (padrão low)
+//   Ordem de tentativa: principal → reserva → gemini-4-argon (rede de segurança fixa)
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
@@ -30,9 +30,9 @@ function idDeModelo(valor: string | undefined, padrao: string): string {
   console.warn(`⚠️ "${v}" não parece um ID de modelo do Gemini; usando ${padrao}`);
   return padrao;
 }
-const MODEL = idDeModelo(process.env.GEMINI_MODEL, "gemini-4-argon");
-const MODELO_RESERVA = idDeModelo(process.env.GEMINI_FALLBACK_MODEL, "gemini-3.6-flash"); // usado se o principal falhar
-const MODELO_SEGURANCA = "gemini-3.5-flash-lite"; // último recurso, sempre tentado por último
+const MODEL = idDeModelo(process.env.GEMINI_MODEL, "gemini-3.6-flash");
+const MODELO_RESERVA = idDeModelo(process.env.GEMINI_FALLBACK_MODEL, "gemini-3.5-flash-lite"); // usado se o principal falhar
+const MODELO_SEGURANCA = "gemini-4-argon"; // último recurso (mais lento, porém mais capaz), sempre tentado por último
 // low | medium | high (o Argon não tem "minimal"). Perguntas sobre visitas não precisam de raciocínio longo: "low" responde mais rápido.
 const THINKING = /^(low|medium|high)$/.test(process.env.GEMINI_THINKING_LEVEL ?? "") ? (process.env.GEMINI_THINKING_LEVEL as string) : "low";
 const MAX_VOLTAS = 5; // quantas rodadas de ferramentas o agente pode fazer por pergunta
@@ -247,48 +247,73 @@ async function umaChamada(modelo: string, contents: any[], limiteMs: number): Pr
   }
 }
 
-// Tenta principal → reserva → rede de segurança (cada um com uma 2ª tentativa se o erro for passageiro).
+// Escolha dinâmica de modelo. Cada instância da função guarda a "saúde" de cada modelo:
+//  - falhou, estourou o tempo ou respondeu devagar → vai para o fim da fila por alguns minutos;
+//  - passado o tempo, volta à posição original (principal → reserva → rede de segurança).
+// Além disso, cada modelo tem um limite de tempo por chamada: se passar dele, a chamada é cortada e o próximo assume na hora.
+const LIMITE_MODELO_MS = 12000; // tempo máximo de espera por um modelo antes de passar para o próximo
+const LENTO_MS = 9000;          // respondeu, mas acima disto: desce na fila
+const PAUSA_LENTO_MS = 3 * 60_000;
+const PAUSA_FALHA_MS = 2 * 60_000;     // erro passageiro (503, 429, tempo esgotado)
+const PAUSA_CONFIG_MS = 10 * 60_000;   // erro de configuração (404, 400, 403): não adianta insistir logo
+const saude = new Map<string, { ate: number }>(); // ate: só volta a ser preferido depois deste instante
+
+function ordemDeModelos(): string[] {
+  const base = [...new Set([MODEL, MODELO_RESERVA, MODELO_SEGURANCA])];
+  const agora = Date.now();
+  const livres = base.filter((m) => (saude.get(m)?.ate ?? 0) <= agora);
+  return [...livres, ...base.filter((m) => !livres.includes(m))];
+}
+function pausar(modelo: string, ms: number) { saude.set(modelo, { ate: Date.now() + ms }); }
+
 // `fim` é o prazo total da pergunta (a Vercel corta a função em 60 s). Se tudo falhar, o erro lista o que cada modelo respondeu.
-async function gemini(contents: any[], fim: number): Promise<{ data: any; modelo: string }> {
-  const modelos = [...new Set([MODEL, MODELO_RESERVA, MODELO_SEGURANCA])];
-  const relato: string[] = [];
+async function gemini(contents: any[], fim: number): Promise<{ data: any; modelo: string; trocas: string[] }> {
+  const fila = ordemDeModelos();
+  const trocas: string[] = [];
   let status = 0;
-  for (const modelo of modelos) {
-    for (let tentativa = 0; tentativa < 2; tentativa++) {
-      const restante = fim - Date.now();
-      if (restante < 4000) break;
-      const r = await umaChamada(modelo, contents, restante - 1000);
-      if (r.ok) { console.log("✅ Gemini respondeu:", modelo); return { data: r.data, modelo }; }
-      status = r.status ?? status;
-      const resumo = `${modelo}: ${(r.erro ?? "").replace(/^gemini_/, "")}`.slice(0, 110);
-      if (tentativa === 0 && TRANSITORIOS.has(r.status ?? 0)) { await espera(900); continue; }
-      relato.push(resumo);
-      break;
+  for (let i = 0; i < fila.length; i++) {
+    const modelo = fila[i];
+    const restante = fim - Date.now();
+    if (restante < 4000) break;
+    const ultimo = i === fila.length - 1;
+    const limite = ultimo ? restante - 1000 : Math.min(LIMITE_MODELO_MS, restante - 1000);
+    const t0 = Date.now();
+    const r = await umaChamada(modelo, contents, limite);
+    const ms = Date.now() - t0;
+    if (r.ok) {
+      if (ms > LENTO_MS) pausar(modelo, PAUSA_LENTO_MS);
+      console.log("✅ Gemini respondeu:", modelo, `${ms} ms`, trocas.length ? `(após: ${trocas.join(" | ")})` : "");
+      return { data: r.data, modelo, trocas };
     }
+    status = r.status ?? status;
+    pausar(modelo, TRANSITORIOS.has(r.status ?? 0) ? PAUSA_FALHA_MS : PAUSA_CONFIG_MS);
+    trocas.push(`${modelo}: ${(r.erro ?? "").replace(/^gemini_/, "")}`.slice(0, 110));
   }
-  throw new Error(`gemini_${status || 0}: ${relato.join(" | ") || "sem tempo para tentar"}`);
+  throw new Error(`gemini_${status || 0}: ${trocas.join(" | ") || "sem tempo para tentar"}`);
 }
 
 export type Msg = { role: "user" | "model"; text: string };
 
 // Núcleo do agente (exportado para teste): conversa → resposta + ferramentas usadas
-export async function responder(historico: Msg[]): Promise<{ answer: string; tools: { name: string; args: unknown }[]; model?: string; ms?: number }> {
+export async function responder(historico: Msg[]): Promise<{ answer: string; tools: { name: string; args: unknown }[]; model?: string; ms?: number; note?: string }> {
   // O histórico vai como texto; as chamadas de ferramenta de turnos anteriores não são reenviadas
   const contents: any[] = historico.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
   const usadas: { name: string; args: unknown }[] = [];
   const inicio = Date.now();
   let modeloUsado = "";
+  const trocadas: string[] = [];
   const fim = inicio + 52000; // prazo total da pergunta (função limitada a 60 s)
   for (let volta = 0; volta < MAX_VOLTAS; volta++) {
-    const { data, modelo } = await gemini(contents, fim);
+    const { data, modelo, trocas } = await gemini(contents, fim);
     modeloUsado = modelo;
+    trocadas.push(...trocas);
     const content = data?.candidates?.[0]?.content;
     const partes: any[] = content?.parts ?? [];
     const chamadas = partes.filter((p) => p.functionCall);
     if (!chamadas.length) {
       const texto = partes.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("").trim();
       const motivo = data?.candidates?.[0]?.finishReason ?? data?.promptFeedback?.blockReason ?? "desconhecido";
-      return { answer: texto || `O Gemini não devolveu texto (motivo: ${motivo}). Tente reformular a pergunta.`, tools: usadas, model: modeloUsado, ms: Date.now() - inicio };
+      return { answer: texto || `O Gemini não devolveu texto (motivo: ${motivo}). Tente reformular a pergunta.`, tools: usadas, model: modeloUsado, ms: Date.now() - inicio, note: trocadas.length ? `trocou de modelo (${trocadas.join("; ")})` : undefined };
     }
     // Devolve o conteúdo do modelo exatamente como veio (preserva as assinaturas de raciocínio do Gemini 3)
     contents.push(content);

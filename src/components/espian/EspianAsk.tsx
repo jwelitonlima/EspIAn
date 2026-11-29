@@ -7,9 +7,9 @@ import { Emoji } from "../Emoji";
 
 export type AskMsg = { role: "user" | "model"; text: string };
 export type AskTool = { name: string; args: unknown };
-export type AskAgent = (history: AskMsg[]) => Promise<{ answer: string; tools: AskTool[]; model?: string; ms?: number }>;
+export type AskAgent = (history: AskMsg[]) => Promise<{ answer: string; tools: AskTool[]; model?: string; ms?: number; note?: string }>;
 
-type Turn = { role: "user" | "model"; text: string; tools?: AskTool[]; model?: string; ms?: number; error?: boolean };
+type Turn = { role: "user" | "model"; text: string; tools?: AskTool[]; model?: string; ms?: number; note?: string; error?: boolean };
 
 const ASK_CSS = `
 .ea .ask{display:flex;flex-direction:column;gap:14px;padding:18px}
@@ -53,7 +53,7 @@ export function EspianAsk({ agent, suggestions, demo = false }: { agent: AskAgen
     setBusy(true);
     try {
       const r = await agent(base.map(({ role, text }) => ({ role, text })));
-      setTurns([...base, { role: "model", text: r.answer, tools: r.tools, model: r.model, ms: r.ms }]);
+      setTurns([...base, { role: "model", text: r.answer, tools: r.tools, model: r.model, ms: r.ms, note: r.note }]);
     } catch (e: any) {
       setTurns([...base, { role: "model", text: String(e?.message || "Não foi possível responder agora."), error: true }]);
     } finally {
@@ -86,6 +86,7 @@ export function EspianAsk({ agent, suggestions, demo = false }: { agent: AskAgen
               <span className="ask-tools">
                 {t.tools && t.tools.length > 0 ? `Ferramentas consultadas: ${t.tools.map((x) => `${x.name}(${fmtArgs(x.args)})`).join(" · ")}` : "Sem consulta aos dados"}
                 {t.model ? ` — ${t.model}${typeof t.ms === "number" ? `, ${(t.ms / 1000).toFixed(1).replace(".", ",")} s` : ""}` : ""}
+                {t.note ? ` — ${t.note}` : ""}
               </span>
             )}
           </div>
