@@ -215,8 +215,11 @@ async function gemini(contents: any[]): Promise<any> {
       signal: ctl.signal,
     });
     if (!r.ok) {
-      console.error("❌ Gemini recusou:", r.status, (await r.text()).slice(0, 300));
-      throw new Error("gemini_" + r.status);
+      const corpo = await r.text();
+      console.error("❌ Gemini recusou:", r.status, corpo.slice(0, 300));
+      let motivo = "";
+      try { motivo = String(JSON.parse(corpo)?.error?.message ?? ""); } catch {}
+      throw new Error(`gemini_${r.status}: ${motivo.replace(/\s+/g, " ").slice(0, 200)}`);
     }
     return await r.json();
   } finally {
@@ -303,6 +306,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json(await responder(historico));
   } catch (e) {
     console.error("❌ Erro no agente:", e);
-    return res.status(502).json({ error: "O Gemini não respondeu agora. Tente de novo em instantes." });
+    // Esta rota só atende o admin, então é seguro mostrar o motivo da recusa (a chave nunca aparece)
+    const m = /^gemini_(\d+):?\s*(.*)$/.exec(String((e as Error)?.message ?? ""));
+    return res.status(502).json({ error: m ? `O Gemini recusou o pedido (erro ${m[1]}${m[2] ? `: ${m[2]}` : ""}).` : "O Gemini não respondeu agora. Tente de novo em instantes." });
   }
 }
