@@ -162,76 +162,112 @@ function pagesFromEvents(evs: Ev[]): PageStat[] {
 
 export const CSS = `
 .ea{
-  --ea-bg:#090b10; --ea-surface:#0e1117; --ea-input:#0b0e14; --ea-fg:#f2f4f8; --ea-muted:#9aa3b2;
-  --ea-line:rgba(255,255,255,.09); --ea-accent:#3987e5;
-  --s1:#3987e5; --s2:#d95926; --good:#0ca30c;
+  --ea-bg:#000; --ea-surface:#161618; --ea-input:#1c1c1e; --ea-fg:#f5f5f7; --ea-muted:#98989f;
+  --ea-line:rgba(255,255,255,.1); --ea-accent:#0a84ff;
+  --s1:#0a84ff; --s2:#ff6a1a; --good:#30d158;
   color-scheme:dark; color:var(--ea-fg); min-height:100svh;
-  font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
   background:
-    radial-gradient(900px 480px at 12% -8%,rgba(57,135,229,.20),transparent 60%),
-    radial-gradient(760px 420px at 100% 0%,rgba(98,80,214,.16),transparent 60%),
+    radial-gradient(1000px 520px at 50% -14%,rgba(10,132,255,.16),transparent 62%),
     var(--ea-bg);
 }
 /* Os utilitários do Tailwind do site são redefinidos aqui dentro: o painel não depende do tema do site */
 .ea .bg-background{background:var(--ea-surface)}
-.ea .bg-card{background:rgba(255,255,255,.04)}
-.ea .bg-muted{background:rgba(255,255,255,.07)}
-.ea .hover\:bg-muted:hover{background:rgba(255,255,255,.09)}
-.ea .hover\:bg-muted\/60:hover,.ea .focus-visible\:bg-muted\/60:focus-visible{background:rgba(255,255,255,.06)}
+.ea .bg-card{background:rgba(255,255,255,.05)}
+.ea .bg-muted{background:rgba(255,255,255,.08)}
+.ea .hover\\:bg-muted:hover{background:rgba(255,255,255,.12)}
+.ea .hover\\:bg-muted\\/60:hover,.ea .focus-visible\\:bg-muted\\/60:focus-visible{background:rgba(255,255,255,.06)}
 .ea .border-border{border-color:var(--ea-line)}
 .ea .divide-border>:not([hidden])~:not([hidden]){border-color:var(--ea-line)}
 .ea .text-foreground{color:var(--ea-fg)}
 .ea .text-muted-foreground{color:var(--ea-muted)}
-.ea .bg-primary{background:linear-gradient(135deg,#3987e5,#6250d6)}
+.ea .bg-primary{background:var(--ea-accent)}
 .ea .text-primary-foreground{color:#fff}
-.ea input,.ea select{color:var(--ea-fg);background:var(--ea-input);border-color:var(--ea-line);outline:none;transition:border-color .15s,box-shadow .15s}
-.ea input::placeholder{color:#6c7585}
-.ea input:focus-visible,.ea select:focus-visible{border-color:var(--ea-accent);box-shadow:0 0 0 3px rgba(57,135,229,.25)}
+.ea input:not([type=checkbox]),.ea select{color:var(--ea-fg);background:var(--ea-input);border-color:var(--ea-line);border-radius:12px;outline:none;transition:border-color .15s,box-shadow .15s}
+.ea input::placeholder{color:#6e6e73}
+.ea input:focus-visible,.ea select:focus-visible{border-color:var(--ea-accent);box-shadow:0 0 0 4px rgba(10,132,255,.28)}
 .ea input[type=checkbox]{accent-color:var(--ea-accent)}
-.ea button{background:transparent;color:inherit;font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
-.ea button:active{transform:scale(.98)}
+.ea button{background:transparent;color:inherit;font-family:inherit;cursor:pointer;transition:background .18s,border-color .18s,transform .12s}
+.ea button:active{transform:scale(.97)}
 .ea button:focus-visible{outline:2px solid var(--ea-accent);outline-offset:2px}
 .ea code{background:rgba(255,255,255,.08);border-radius:4px;padding:0 4px}
 .ea table{font-variant-numeric:tabular-nums}
 .ea table th{font-weight:500}
 
-/* Vidro */
+/* Cartões (vidro escuro, cantos grandes como no iOS) */
 .ea .ea-glass{
-  background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));
-  border:1px solid var(--ea-line); border-radius:16px;
-  -webkit-backdrop-filter:blur(14px) saturate(130%); backdrop-filter:blur(14px) saturate(130%);
-  box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 32px -16px rgba(0,0,0,.6);
-  animation:ea-rise .45s cubic-bezier(.2,.7,.2,1) both;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.035));
+  border:1px solid var(--ea-line); border-radius:22px;
+  -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 40px -20px rgba(0,0,0,.8);
+  animation:ea-rise .5s cubic-bezier(.2,.7,.2,1) both;
 }
 .ea .ea-focus{border-color:var(--ea-accent);box-shadow:0 0 0 1px var(--ea-accent),0 12px 32px -16px rgba(0,0,0,.6)}
-.ea .ea-header{position:sticky;top:0;z-index:20;background:rgba(9,11,16,.72);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--ea-line)}
-.ea .ea-num{letter-spacing:-.02em;line-height:1.1}
-.ea .ea-tabs{display:flex;gap:4px;padding:4px;width:fit-content;max-width:100%;overflow-x:auto;border:1px solid var(--ea-line);border-radius:12px;background:rgba(255,255,255,.03)}
-.ea .ea-tab{padding:6px 14px;border-radius:9px;font-size:14px;color:var(--ea-muted);white-space:nowrap}
+.ea .ea-header{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--ea-line)}
+.ea .ea-header button{border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;background:rgba(255,255,255,.09);border-color:transparent}
+.ea .ea-header button:hover{background:rgba(255,255,255,.16)}
+.ea .ea-brand{font-size:21px;font-weight:800;letter-spacing:-.045em;line-height:1}
+.ea .ea-brand i{font-style:normal;color:var(--s2)}
+.ea .ea-live{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ea-fg);background:rgba(255,255,255,.07)}
+.ea .ea-dot{width:7px;height:7px;border-radius:50%;background:var(--good);animation:ea-pulse 2s ease-out infinite}
+.ea .ea-num{letter-spacing:-.04em;line-height:1}
+.ea .ea-cap{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ea-muted)}
+.ea .ea-tabs{display:flex;gap:2px;padding:3px;width:fit-content;max-width:100%;overflow-x:auto;border-radius:999px;background:rgba(255,255,255,.08)}
+.ea .ea-tab{padding:7px 18px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ea-muted);white-space:nowrap}
 .ea .ea-tab:hover{color:var(--ea-fg)}
-.ea .ea-tab.on{color:#fff;background:linear-gradient(135deg,rgba(57,135,229,.55),rgba(98,80,214,.5));box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}
-.ea .ea-tip{pointer-events:none;white-space:nowrap;border:1px solid var(--ea-line);border-radius:10px;padding:6px 10px;background:rgba(14,17,23,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ea .ea-tab.on{color:#000;font-weight:600;background:#f5f5f7;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.ea .ea-tip{pointer-events:none;white-space:nowrap;border:1px solid var(--ea-line);border-radius:12px;padding:6px 10px;background:rgba(28,28,30,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+
+/* Destaque no topo (estilo vitrine: número enorme + o que importa) */
+.ea .ea-hero{position:relative;overflow:hidden;display:grid;gap:26px;grid-template-columns:minmax(0,1fr);padding:clamp(22px,4vw,44px);border-radius:30px;border:1px solid var(--ea-line);
+  background:radial-gradient(720px 320px at 88% -25%,rgba(10,132,255,.34),transparent 62%),radial-gradient(520px 280px at -4% 125%,rgba(255,106,26,.2),transparent 62%),linear-gradient(180deg,#151517,#0a0a0b);
+  animation:ea-rise .5s cubic-bezier(.2,.7,.2,1) both}
+@media (min-width:860px){.ea .ea-hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:end}}
+.ea .ea-hero-n{margin:14px 0 10px;font-size:clamp(68px,14vw,140px);font-weight:800;letter-spacing:-.065em;line-height:.88;background:linear-gradient(180deg,#fff 30%,#8e8e93);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ea .ea-hero-l{font-size:clamp(18px,2.4vw,24px);font-weight:600;letter-spacing:-.025em}
+.ea .ea-hero-s{margin-top:8px;font-size:14px;line-height:1.5;color:var(--ea-muted)}
+.ea .ea-hl-i{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:13px 0;border-top:1px solid var(--ea-line)}
+.ea .ea-hl-v{font-size:16px;font-weight:600;letter-spacing:-.015em;text-align:right;max-width:62%;overflow-wrap:anywhere}
+.ea .ea-hl-v small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--ea-muted);letter-spacing:0}
+
+/* Indicadores */
+.ea .ea-tile{padding:18px 20px}
+.ea .ea-tile .ea-num{margin-top:10px;font-size:clamp(30px,4vw,42px);font-weight:700}
+
+/* Como o EspIAn trabalha (arquitetura) */
+.ea .ea-sec-t{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.045em;line-height:1.05}
+.ea .ea-sec-s{margin-top:6px;font-size:14px;line-height:1.55;color:var(--ea-muted);max-width:62ch}
+.ea .ea-pipe{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.ea .ea-step{padding:20px;border-radius:22px;border:1px solid var(--ea-line);background:rgba(255,255,255,.04)}
+.ea .ea-step b{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--s2)}
+.ea .ea-step h4{margin:10px 0 6px;font-size:18px;font-weight:700;letter-spacing:-.025em}
+.ea .ea-step p{font-size:13px;line-height:1.55;color:var(--ea-muted)}
+.ea .ea-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ea .ea-chip{padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ea-fg);background:rgba(255,255,255,.07);border:1px solid var(--ea-line)}
+.ea .ea-foot{padding:26px 4px 8px;font-size:12px;line-height:1.6;color:var(--ea-muted);text-align:center}
 
 /* Modo embutido (portfólio), portal da gaveta e avisos da demo */
-.ea.ea-embedded{min-height:0;border-radius:20px;overflow:hidden;border:1px solid var(--ea-line);text-align:left}
+.ea.ea-embedded{min-height:0;border-radius:28px;overflow:hidden;border:1px solid var(--ea-line);text-align:left}
 .ea.ea-embedded .ea-header{position:static}
 .ea.ea-portal{min-height:0;background:none;display:contents}
-.ea .ea-badge{font-size:12px;line-height:1.35;padding:4px 11px;max-width:100%;border-radius:999px;color:#ffd9c9;background:rgba(217,89,38,.18);border:1px solid rgba(217,89,38,.45)}
+.ea .ea-badge{font-size:12px;line-height:1.35;padding:4px 11px;max-width:100%;border-radius:999px;color:#ffd9c9;background:rgba(255,106,26,.16);border:1px solid rgba(255,106,26,.45)}
 
 /* Gráficos */
-.ea .gl{stroke:rgba(255,255,255,.08);stroke-width:1}
-.ea .ax{stroke:rgba(255,255,255,.22);stroke-width:1}
+.ea .gl{stroke:rgba(255,255,255,.07);stroke-width:1}
+.ea .ax{stroke:rgba(255,255,255,.2);stroke-width:1}
 .ea .tk{fill:var(--ea-muted);font-size:10px}
 .ea .bar{fill:url(#ea-grad);transition:filter .12s}
 .ea .col{outline:none;cursor:default}
-.ea .col:hover .bar,.ea .col:focus-visible .bar{filter:brightness(1.25)}
+.ea .col:hover .bar,.ea .col:focus-visible .bar{filter:brightness(1.3)}
 .ea .col:focus-visible .hit{stroke:#fff;stroke-opacity:.4}
 .ea .hit{fill:transparent}
 .ea .good{color:var(--good)}
 
-@keyframes ea-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ea-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ea-fade{from{opacity:0}to{opacity:1}}
-.ea aside{animation:ea-slide .28s cubic-bezier(.2,.7,.2,1) both}
+@keyframes ea-pulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}70%{box-shadow:0 0 0 8px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.ea aside{animation:ea-slide .3s cubic-bezier(.2,.7,.2,1) both}
 @keyframes ea-slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.ea *{animation:none!important;transition:none!important}}
 @media (forced-colors: active){.ea .bar{fill:Highlight}}
@@ -372,13 +408,13 @@ function SegBar({ items }: { items: { label: string; value: number; color: strin
 function ChartCard({ title, sub, table, children }: { title: string; sub?: string; table: string[][]; children: any }) {
   const [asTable, setAsTable] = useState(false);
   return (
-    <section className="ea-glass p-4">
-      <header className="mb-3 flex items-start justify-between gap-3">
+    <section className="ea-glass p-5">
+      <header className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <h3 className="text-base font-semibold text-foreground" style={{ letterSpacing: "-.02em" }}>{title}</h3>
           {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
         </div>
-        <button type="button" onClick={() => setAsTable(!asTable)} className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted">
+        <button type="button" onClick={() => setAsTable(!asTable)} className="rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground hover:bg-muted">
           {asTable ? "Ver gráfico" : "Ver tabela"}
         </button>
       </header>
@@ -401,11 +437,69 @@ function ChartCard({ title, sub, table, children }: { title: string; sub?: strin
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="ea-glass p-4">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="ea-num mt-1 text-3xl font-semibold text-foreground">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
+    <div className="ea-glass ea-tile">
+      <div className="ea-cap">{label}</div>
+      <div className="ea-num text-foreground">{value}</div>
+      {hint && <div className="mt-2 text-xs text-muted-foreground">{hint}</div>}
     </div>
+  );
+}
+
+/* ───────────────────────── Destaque e arquitetura ───────────────────────── */
+
+function Hero({ visits, label, devices, recurringPct, actions, highlights, live }: {
+  visits: number; label: string; devices: number; recurringPct: number; actions: number;
+  highlights: { k: string; v: string; sub?: string }[]; live: boolean;
+}) {
+  return (
+    <section className="ea-hero" aria-label="Resumo do período">
+      <div>
+        <span className="ea-cap" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span className="ea-dot" aria-hidden="true" /> {live ? "Período selecionado · atualiza a cada 60 s" : "Demonstração interativa"}
+        </span>
+        <div className="ea-hero-n ea-num">{fmtN(visits)}</div>
+        <div className="ea-hero-l">{visits === 1 ? "visita" : "visitas"} · {label}</div>
+        <p className="ea-hero-s">
+          {fmtN(devices)} {devices === 1 ? "aparelho único" : "aparelhos únicos"} · {recurringPct}% voltaram · {fmtN(actions)} {actions === 1 ? "ação de interesse" : "ações de interesse"}
+        </p>
+      </div>
+      {highlights.length > 0 && (
+        <div>
+          <div className="ea-cap" style={{ marginBottom: 4 }}>Destaques do período</div>
+          {highlights.map((h) => (
+            <div key={h.k} className="ea-hl-i">
+              <span className="ea-cap">{h.k}</span>
+              <span className="ea-hl-v">{h.v}{h.sub && <small>{h.sub}</small>}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const PIPELINE: { n: string; t: string; d: string }[] = [
+  { n: "01", t: "Coleta", d: "Um coletor próprio no portfólio registra páginas, rolagem, tempo ativo e cliques de interesse. Sem n8n, sem ferramenta pronta." },
+  { n: "02", t: "Armazenamento", d: "Supabase (PostgreSQL) com RLS: só o administrador autenticado consegue ler os dados." },
+  { n: "03", t: "Alertas", d: "Telegram avisa sobre as visitas e envia um resumo diário às 8h, disparado por um cron na Vercel." },
+  { n: "04", t: "Agente de IA", d: "O Gemini escolhe ferramentas de leitura (function calling). O código calcula os números; a IA só explica." },
+];
+const STACK = ["React", "TypeScript", "Vercel Functions", "Supabase", "Telegram Bot API", "Gemini API", "Function calling", "Somente leitura"];
+
+function Architecture() {
+  return (
+    <section className="space-y-4" aria-label="Como o EspIAn funciona">
+      <div>
+        <h2 className="ea-sec-t">Como o EspIAn funciona.</h2>
+        <p className="ea-sec-s">Do clique do visitante ao alerta no seu celular, sem ferramenta de automação pronta no meio. Cada etapa é código que eu entendo, versiono e consigo explicar.</p>
+      </div>
+      <div className="ea-pipe">
+        {PIPELINE.map((p) => (
+          <div key={p.n} className="ea-step"><b>{p.n}</b><h4>{p.t}</h4><p>{p.d}</p></div>
+        ))}
+      </div>
+      <div className="ea-chips">{STACK.map((t) => <span key={t} className="ea-chip">{t}</span>)}</div>
+    </section>
   );
 }
 
@@ -424,7 +518,7 @@ function topN(map: Map<string, number>, n = 6) {
 }
 const bump = (m: Map<string, number>, k: string, by = 1) => m.set(k, (m.get(k) ?? 0) + by);
 
-function Overview({ rows, devMap, days }: { rows: Session[]; devMap: Map<string, Device>; days: number }) {
+function Overview({ rows, devMap, days, demo }: { rows: Session[]; devMap: Map<string, Device>; days: number; demo: boolean }) {
   const s = useMemo(() => {
     const uniq = new Set<string>();
     const perDay = new Map<string, number>();
@@ -460,7 +554,15 @@ function Overview({ rows, devMap, days }: { rows: Session[]; devMap: Map<string,
       series.push({ label: `${k.slice(8, 10)}/${k.slice(5, 7)}`, value: v, tip: `${k.slice(8, 10)}/${k.slice(5, 7)} · visitas` });
     }
     const hours: Col[] = perHour.map((v, h) => ({ label: `${h}h`, value: v, tip: `${String(h).padStart(2, "0")}:00 às ${String(h).padStart(2, "0")}:59 · visitas` }));
+    const peakH = hours.reduce((b, c, i) => (c.value > hours[b].value ? i : b), 0);
+    const peakD = series.reduce((b, c, i) => (c.value > series[b].value ? i : b), 0);
+    const highlights: { k: string; v: string; sub?: string }[] = [];
+    const pgs = topN(pagesM, 1);
+    if (pgs.length) highlights.push({ k: "Página mais vista", v: pgs[0].label, sub: `${pgs[0].value} ${pgs[0].value === 1 ? "visita" : "visitas"}` });
+    if (hours[peakH]?.value > 0) highlights.push({ k: "Horário de pico", v: `${String(peakH).padStart(2, "0")}h`, sub: `${hours[peakH].value} ${hours[peakH].value === 1 ? "visita" : "visitas"} nesse horário` });
+    if (series[peakD]?.value > 0) highlights.push({ k: "Melhor dia", v: series[peakD].label, sub: `${series[peakD].value} ${series[peakD].value === 1 ? "visita" : "visitas"}` });
     return {
+      highlights,
       visits: rows.length, devices: uniq.size, recurringPct: pct(recurring, uniq.size), actions,
       avgActive: activeN ? Math.round(activeSum / activeN) : 0, mobile, desktop, series, hours,
       pages: topN(pagesM), cities: topN(cities), browsers: topN(browsers), sources: topN(sources),
@@ -470,8 +572,8 @@ function Overview({ rows, devMap, days }: { rows: Session[]; devMap: Map<string,
   const tbl = (r: { label: string; value: number }[]) => r.map((x) => [x.label, String(x.value)]);
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Tile label="Visitas" value={fmtN(s.visits)} />
+      <Hero visits={s.visits} label={days === 1 ? "hoje" : days > 0 ? `nos últimos ${days} dias` : "em todo o período"} devices={s.devices} recurringPct={s.recurringPct} actions={s.actions} highlights={s.highlights} live={!demo} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Aparelhos únicos" value={fmtN(s.devices)} />
         <Tile label="Aparelhos que voltaram" value={`${s.recurringPct}%`} hint="mais de 1 visita" />
         <Tile label="Tempo ativo médio" value={fmtDur(s.avgActive)} />
@@ -500,6 +602,7 @@ function Overview({ rows, devMap, days }: { rows: Session[]; devMap: Map<string,
           <HBars rows={s.browsers} unit="visitas" />
         </ChartCard>
       </div>
+      <Architecture />
     </div>
   );
 }
@@ -851,10 +954,11 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
     <div className="text-foreground">
       <header className="ea-header">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <h1 className="text-lg font-semibold"><Emoji char="🕵️" /> EspIAn <span className="text-sm font-normal text-muted-foreground">painel</span></h1>
+          <h1 className="ea-brand"><Emoji char="🕵️" /> Esp<i>IA</i>n <span className="text-sm font-normal text-muted-foreground" style={{ letterSpacing: 0 }}>painel</span></h1>
+          {!demo && <span className="ea-live"><span className="ea-dot" aria-hidden="true" /> Ao vivo</span>}
           {demo && <span className="ea-badge"><Emoji char="🔒" /> Dados artificiais para preservar os verdadeiros visitantes do site</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-            <button type="button" onClick={load} className="rounded-md border border-border px-2 py-1 hover:bg-muted">↻ Atualizar</button>
+            <button type="button" onClick={load} className="border border-border">↻ Atualizar</button>
             {actions}
           </div>
         </div>
@@ -897,7 +1001,7 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
         )}
 
         <div style={{ opacity: loading ? 0.6 : 1, transition: "opacity .15s" }}>
-          {tab === "overview" && <Overview rows={rows} devMap={devMap} days={days} />}
+          {tab === "overview" && <Overview rows={rows} devMap={devMap} days={days} demo={demo} />}
           {tab === "visits" && <VisitsTab rows={rows} devMap={devMap} onOpen={(s) => setOpenSid(s.sid)} />}
           {tab === "ask" && agent && <EspianAsk agent={agent.run} suggestions={agent.suggestions} demo={demo} />}
           {tab === "devices" && (
@@ -909,6 +1013,10 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
             </div>
           )}
         </div>
+
+        <footer className="ea-foot">
+          EspIAn · feito por Weliton em parceria com o Claude · React, TypeScript, Supabase, Vercel, Telegram e Gemini
+        </footer>
       </main>
 
       {openSession && (
