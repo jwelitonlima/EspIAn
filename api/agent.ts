@@ -10,7 +10,7 @@
 //
 // Variáveis: SUPABASE_URL, SUPABASE_SERVICE_KEY, GEMINI_API_KEY
 //   Para checar o admin: SUPABASE_ANON_KEY (ou VITE_SUPABASE_ANON_KEY, que já existe na Vercel)
-//   Opcional: GEMINI_MODEL (padrão gemini-3.8-flash)
+//   Opcional: GEMINI_MODEL (padrão gemini-3.8-flash) e GEMINI_FALLBACK_MODEL (modelo reserva se o principal estiver sobrecarregado)
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
@@ -199,11 +199,15 @@ const SISTEMA = [
 
 /* ───────────────────────── Gemini (generateContent) ───────────────────────── */
 
-async function gemini(contents: any[]): Promise<any> {
+const MODELO_RESERVA = (process.env.GEMINI_FALLBACK_MODEL ?? "").trim(); // opcional: usado se o principal estiver sobrecarregado
+const TRANSITORIOS = new Set([429, 500, 502, 503, 504]); // erros que costumam passar sozinhos
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function umaChamada(modelo: string, contents: any[]): Promise<{ ok: boolean; data?: any; status?: number; erro?: string }> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+  const timer = setTimeout(() => ctl.abort(), 10000);
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
       body: JSON.stringify({
@@ -214,17 +218,32 @@ async function gemini(contents: any[]): Promise<any> {
       }),
       signal: ctl.signal,
     });
-    if (!r.ok) {
-      const corpo = await r.text();
-      console.error("❌ Gemini recusou:", r.status, corpo.slice(0, 300));
-      let motivo = "";
-      try { motivo = String(JSON.parse(corpo)?.error?.message ?? ""); } catch {}
-      throw new Error(`gemini_${r.status}: ${motivo.replace(/\s+/g, " ").slice(0, 200)}`);
-    }
-    return await r.json();
+    if (r.ok) return { ok: true, data: await r.json() };
+    const corpo = await r.text();
+    console.error("❌ Gemini recusou:", modelo, r.status, corpo.slice(0, 300));
+    let motivo = "";
+    try { motivo = String(JSON.parse(corpo)?.error?.message ?? ""); } catch {}
+    return { ok: false, status: r.status, erro: `gemini_${r.status}: ${motivo.replace(/\s+/g, " ").slice(0, 200)}` };
+  } catch (e: any) {
+    console.error("❌ Gemini sem resposta:", modelo, e?.name ?? e);
+    return { ok: false, status: 504, erro: "gemini_504: tempo esgotado" };
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Tenta o modelo principal duas vezes (com uma pausa) e, se houver, o modelo reserva. Só repete erros passageiros.
+async function gemini(contents: any[]): Promise<any> {
+  const modelos = [MODEL, MODEL, ...(MODELO_RESERVA && MODELO_RESERVA !== MODEL ? [MODELO_RESERVA] : [])];
+  let ultimo = "gemini_0";
+  for (let i = 0; i < modelos.length; i++) {
+    const r = await umaChamada(modelos[i], contents);
+    if (r.ok) return r.data;
+    ultimo = r.erro ?? ultimo;
+    if (!TRANSITORIOS.has(r.status ?? 0)) break;
+    if (i === 0) await espera(900);
+  }
+  throw new Error(ultimo);
 }
 
 export type Msg = { role: "user" | "model"; text: string };
