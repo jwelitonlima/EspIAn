@@ -6,7 +6,7 @@
 //   Recomendada: CRON_SECRET  → a Vercel envia "Authorization: Bearer <CRON_SECRET>" no cron; sem ele, qualquer um
 //                               que descubra a URL poderia disparar a mensagem.
 //   Opcional:    ADMIN_URL    → ex.: https://meusite.vercel.app/admin (vira link nas visitas em destaque)
-//   Opcional:    GEMINI_API_KEY (+ GEMINI_MODEL) → acrescenta ao resumo 2 frases de análise escritas pelo Gemini
+//   Opcional:    GEMINI_API_KEY (+ GEMINI_MODEL, padrão gemini-3.6-flash) → acrescenta ao resumo 2 frases de análise escritas pelo Gemini
 // Teste manual (sem enviar nada):  GET /api/report?dry=1  (com o cabeçalho Authorization, se CRON_SECRET existir)
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
@@ -20,7 +20,10 @@ const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
 const TG_CHAT = process.env.TELEGRAM_CHAT_ID ?? "";
 const CRON_SECRET = process.env.CRON_SECRET ?? "";
 const GEMINI_KEY = process.env.GEMINI_API_KEY ?? "";
-const GEMINI_MODEL = (process.env.GEMINI_MODEL ?? "gemini-3.8-flash").trim();
+const GEMINI_MODEL = /^gemini-[a-z0-9][a-z0-9.-]*$/.test((process.env.GEMINI_MODEL ?? "").trim().replace(/^models\//, ""))
+  ? (process.env.GEMINI_MODEL ?? "").trim().replace(/^models\//, "")
+  : "gemini-3.6-flash"; // valor ausente ou inválido (ex.: "flash-lite"): usa o padrão estável
+const GEMINI_THINKING = /^(minimal|low|medium|high)$/.test(process.env.GEMINI_THINKING_LEVEL ?? "") ? process.env.GEMINI_THINKING_LEVEL : "";
 const ADMIN_URL = (process.env.ADMIN_URL ?? "").replace(/\/+$/, "");
 const TZ = "America/Fortaleza"; // Teresina (UTC-3, sem horário de verão)
 const DAY = 86400000;
@@ -164,7 +167,7 @@ export async function analiseIA(fatos: ReturnType<typeof buildFacts>): Promise<s
     const pedir = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 600 } }),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 2048, ...(GEMINI_THINKING ? { thinkingConfig: { thinkingLevel: GEMINI_THINKING } } : {}) } }),
       signal: ctl.signal,
     });
     let r = await pedir();
