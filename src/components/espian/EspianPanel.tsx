@@ -94,6 +94,10 @@ const ICONS: Record<string, string> = {
   alert: "M12 3l10 18H2L12 3zM12 10v5M12 18h.01",
   close: "M6 6l12 12M18 6L6 18",
   chevron: "M9 6l6 6-6 6",
+  cursor: "M5 3l14 7-6 2.2L10.8 19 5 3z",
+  database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
+  bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9zM10.3 21a1.9 1.9 0 0 0 3.4 0",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z",
 };
 function Ico({ n, size = 16 }: { n: string; size?: number }) {
   return (
@@ -273,11 +277,15 @@ export const CSS = `
 .ea .ea-sec-s{margin-top:6px;font-size:14px;line-height:1.55;color:var(--ea-muted);max-width:62ch}
 .ea .ea-pipe{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .ea .ea-step{padding:20px;border-radius:22px;border:1px solid var(--ea-line);background:rgba(255,255,255,.04)}
-.ea .ea-step b{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--s2)}
 .ea .ea-step h4{margin:10px 0 6px;font-size:18px;font-weight:700;letter-spacing:-.025em}
 .ea .ea-step p{font-size:13px;line-height:1.55;color:var(--ea-muted)}
 .ea .ea-chips{display:flex;flex-wrap:wrap;gap:8px}
 .ea .ea-chip{padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ea-fg);background:rgba(255,255,255,.07);border:1px solid var(--ea-line)}
+.ea .ea-arch{margin-top:34px}
+.ea .ea-step{position:relative;overflow:hidden}
+.ea .ea-ico{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#64b5ff;background:linear-gradient(160deg,rgba(10,132,255,.24),rgba(10,132,255,.08));box-shadow:0 0 0 1px rgba(10,132,255,.28) inset}
+.ea .ea-step.ai .ea-ico{color:#ff9a62;background:linear-gradient(160deg,rgba(255,106,26,.26),rgba(255,106,26,.08));box-shadow:0 0 0 1px rgba(255,106,26,.32) inset}
+.ea .ea-step h4{margin:16px 0 6px}
 .ea .ea-foot{padding:26px 4px 8px;font-size:12px;line-height:1.6;color:var(--ea-muted);text-align:center}
 
 /* Modo embutido (portfólio), portal da gaveta e avisos da demo */
@@ -358,13 +366,13 @@ function niceStep(max: number) {
 
 type Col = { label: string; value: number; tip: string };
 
-function Columns({ data, aria }: { data: Col[]; aria: string }) {
-  const W = 640, H = 200, L = 34, R = 8, T = 12, B = 24;
+function Columns({ data, aria, wide = false }: { data: Col[]; aria: string; wide?: boolean }) {
+  const W = wide ? 1000 : 640, H = wide ? 230 : 200, L = 34, R = 8, T = 12, B = 24;
   const iw = W - L - R, ih = H - T - B;
   const step = niceStep(Math.max(0, ...data.map((d) => d.value)));
   const max = step * 4;
   const slot = iw / Math.max(1, data.length);
-  const bw = Math.min(24, slot * 0.7);
+  const bw = Math.min(wide ? 30 : 24, slot * 0.7);
   const every = Math.max(1, Math.ceil(data.length / 8));
   const [hot, setHot] = useState<number | null>(null);
   const ticks = [0, step * 2, step * 4];
@@ -431,14 +439,14 @@ function HBars({ rows, unit }: { rows: { label: string; value: number; sub?: str
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sem dados no período.</p>;
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-3">
       {rows.map((r) => (
         <li key={r.label} className="flex items-center gap-3 text-sm" title={`${r.label}: ${r.value}${unit ? " " + unit : ""}${r.sub ? " · " + r.sub : ""}`}>
-          <span className="w-36 shrink-0 truncate text-muted-foreground sm:w-44">{r.label}</span>
-          <span className="relative h-2.5 flex-1">
+          <span className="w-36 shrink-0 truncate text-foreground sm:w-44" style={{ opacity: .86 }}>{r.label}</span>
+          <span className="relative h-2 flex-1" style={{ background: "rgba(255,255,255,.07)", borderRadius: 999 }}>
             <span
               className="absolute left-0 top-0 h-full"
-              style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, background: "var(--s1)", borderRadius: "0 4px 4px 0" }}
+              style={{ width: `${Math.max(3, (r.value / max) * 100)}%`, background: "linear-gradient(90deg,#0a84ff,#4aa8ff)", borderRadius: 999 }}
             />
           </span>
           <span className="w-10 shrink-0 text-right font-medium text-foreground">{r.value}</span>
@@ -454,28 +462,20 @@ function SegBar({ items }: { items: { label: string; value: number; color: strin
   const shown = items.filter((i) => i.value > 0);
   return (
     <div>
-      <div className="flex gap-[2px]" role="img" aria-label={items.map((i) => `${i.label}: ${i.value}`).join(", ")}>
-        {shown.map((i, k) => (
-          <span
-            key={i.label}
-            title={`${i.label}: ${i.value} (${pct(i.value, total)}%)`}
-            style={{
-              flex: i.value, height: 8, background: i.color,
-              borderRadius: `${k === 0 ? 4 : 0}px ${k === shown.length - 1 ? 4 : 0}px ${k === shown.length - 1 ? 4 : 0}px ${k === 0 ? 4 : 0}px`,
-            }}
-          />
+      <div className="flex gap-[3px]" style={{ borderRadius: 999, overflow: "hidden" }} role="img" aria-label={items.map((i) => `${i.label}: ${i.value}`).join(", ")}>
+        {shown.map((i) => (
+          <span key={i.label} title={`${i.label}: ${i.value} (${pct(i.value, total)}%)`} style={{ flex: i.value, height: 12, background: i.color }} />
         ))}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <div className="mt-5 grid grid-cols-2 gap-4">
         {items.map((i) => (
-          <li key={i.label} className="flex items-center gap-2">
-            <span style={{ width: 10, height: 10, borderRadius: 2, background: i.color, display: "inline-block" }} />
-            <span className="text-muted-foreground">{i.label}</span>
-            <span className="font-medium text-foreground">{i.value}</span>
-            <span className="text-muted-foreground">({pct(i.value, total)}%)</span>
-          </li>
+          <div key={i.label}>
+            <div className="ea-cap flex items-center gap-2"><span style={{ width: 8, height: 8, borderRadius: 999, background: i.color, display: "inline-block" }} />{i.label}</div>
+            <div className="ea-num mt-2 text-foreground" style={{ fontSize: 36, fontWeight: 700 }}>{pct(i.value, total)}%</div>
+            <div className="mt-1 text-xs text-muted-foreground">{i.value} {i.value === 1 ? "visita" : "visitas"}</div>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
@@ -529,9 +529,7 @@ function Hero({ visits, label, devices, recurringPct, actions, highlights, live 
   return (
     <section className="ea-hero" aria-label="Resumo do período">
       <div>
-        <span className="ea-cap" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <span className="ea-dot" aria-hidden="true" /> {live ? "Período selecionado · atualiza a cada 60 s" : "Demonstração interativa"}
-        </span>
+        <span className="ea-cap">{live ? "Resumo do período" : "Demonstração interativa"}</span>
         <div className="ea-hero-n ea-num">{fmtN(visits)}</div>
         <div className="ea-hero-l">{visits === 1 ? "visita" : "visitas"} · {label}</div>
         <p className="ea-hero-s">
@@ -553,24 +551,24 @@ function Hero({ visits, label, devices, recurringPct, actions, highlights, live 
   );
 }
 
-const PIPELINE: { n: string; t: string; d: string }[] = [
-  { n: "01", t: "Coleta", d: "Um coletor próprio no portfólio registra páginas, rolagem, tempo ativo e cliques de interesse. Sem n8n, sem ferramenta pronta." },
-  { n: "02", t: "Armazenamento", d: "Supabase (PostgreSQL) com RLS: só o administrador autenticado consegue ler os dados." },
-  { n: "03", t: "Alertas", d: "Telegram avisa sobre as visitas e envia um resumo diário às 8h, disparado por um cron na Vercel." },
-  { n: "04", t: "Agente de IA", d: "O Gemini escolhe ferramentas de leitura (function calling). O código calcula os números; a IA só explica." },
+const PIPELINE: { i: string; t: string; d: string }[] = [
+  { i: "cursor", t: "Coleta", d: "Um coletor próprio no portfólio registra páginas, rolagem, tempo ativo e cliques de interesse. Sem n8n, sem ferramenta pronta." },
+  { i: "database", t: "Armazenamento", d: "Supabase (PostgreSQL) com RLS: só o administrador autenticado consegue ler os dados." },
+  { i: "bell", t: "Alertas", d: "Telegram avisa sobre as visitas e envia um resumo diário às 8h, disparado por um cron na Vercel." },
+  { i: "spark", t: "Agente de IA", d: "O Gemini escolhe ferramentas de leitura (function calling). O código calcula os números; a IA só explica." },
 ];
 const STACK = ["React", "TypeScript", "Vercel Functions", "Supabase", "Telegram Bot API", "Gemini API", "Function calling", "Somente leitura"];
 
 function Architecture() {
   return (
-    <section className="space-y-4" aria-label="Como o EspIAn funciona">
+    <section className="ea-arch space-y-4" aria-label="Como o EspIAn funciona">
       <div>
         <h2 className="ea-sec-t">Como o EspIAn funciona.</h2>
         <p className="ea-sec-s">Do clique do visitante ao alerta no seu celular, sem ferramenta de automação pronta no meio. Cada etapa é código que eu entendo, versiono e consigo explicar.</p>
       </div>
       <div className="ea-pipe">
         {PIPELINE.map((p) => (
-          <div key={p.n} className="ea-step"><b>{p.n}</b><h4>{p.t}</h4><p>{p.d}</p></div>
+          <div key={p.t} className={`ea-step${p.i === "spark" ? " ai" : ""}`}><span className="ea-ico"><Ico n={p.i} size={22} /></span><h4>{p.t}</h4><p>{p.d}</p></div>
         ))}
       </div>
       <div className="ea-chips">{STACK.map((t) => <span key={t} className="ea-chip">{t}</span>)}</div>
@@ -646,7 +644,7 @@ function Overview({ rows, devMap, days, demo }: { rows: Session[]; devMap: Map<s
 
   const tbl = (r: { label: string; value: number }[]) => r.map((x) => [x.label, String(x.value)]);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Hero visits={s.visits} label={days === 1 ? "hoje" : days > 0 ? `nos últimos ${days} dias` : "em todo o período"} devices={s.devices} recurringPct={s.recurringPct} actions={s.actions} highlights={s.highlights} live={!demo} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Aparelhos únicos" value={fmtN(s.devices)} />
@@ -655,14 +653,13 @@ function Overview({ rows, devMap, days, demo }: { rows: Session[]; devMap: Map<s
         <Tile label="Ações de interesse" value={fmtN(s.actions)} hint="demo, contato, link, formulário" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Visitas por dia" sub="Cada coluna é um dia" table={s.series.map((c) => [c.label, String(c.value)])}>
-          <Columns data={s.series} aria="Visitas por dia" />
-        </ChartCard>
+        <div className="lg:col-span-2">
+          <ChartCard title="Visitas por dia" sub="Cada coluna é um dia" table={s.series.map((c) => [c.label, String(c.value)])}>
+            <Columns data={s.series} aria="Visitas por dia" wide />
+          </ChartCard>
+        </div>
         <ChartCard title="Horário das visitas" sub="Horário de Brasília" table={s.hours.map((c) => [c.label, String(c.value)])}>
           <Columns data={s.hours} aria="Visitas por hora do dia" />
-        </ChartCard>
-        <ChartCard title="Celular × computador" table={[["Celular", String(s.mobile)], ["Computador", String(s.desktop)]]}>
-          <SegBar items={[{ label: "Celular", value: s.mobile, color: "var(--s1)" }, { label: "Computador", value: s.desktop, color: "var(--s2)" }]} />
         </ChartCard>
         <ChartCard title="Páginas mais visitadas" sub="Visitas que passaram pela página" table={tbl(s.pages)}>
           <HBars rows={s.pages} unit="visitas" />
@@ -673,7 +670,10 @@ function Overview({ rows, devMap, days, demo }: { rows: Session[]; devMap: Map<s
         <ChartCard title="Origem do acesso" sub="Site de onde o visitante veio" table={tbl(s.sources)}>
           <HBars rows={s.sources} unit="visitas" />
         </ChartCard>
-        <ChartCard title="Navegadores" table={tbl(s.browsers)}>
+        <ChartCard title="Celular × computador" sub="Aparelho usado na visita" table={[["Celular", String(s.mobile)], ["Computador", String(s.desktop)]]}>
+          <SegBar items={[{ label: "Celular", value: s.mobile, color: "var(--s1)" }, { label: "Computador", value: s.desktop, color: "var(--s2)" }]} />
+        </ChartCard>
+        <ChartCard title="Navegadores" sub="Navegador usado na visita" table={tbl(s.browsers)}>
           <HBars rows={s.browsers} unit="visitas" />
         </ChartCard>
       </div>
@@ -1030,7 +1030,6 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
       <header className="ea-header">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <h1 className="ea-brand"><Logo /> <span>Esp<i>IA</i>n</span> <span className="text-sm font-normal text-muted-foreground" style={{ letterSpacing: 0 }}>painel</span></h1>
-          {!demo && <span className="ea-live"><span className="ea-dot" aria-hidden="true" /> Ao vivo</span>}
           {demo && <span className="ea-badge"><Ico n="lock" size={12} /> Dados artificiais para preservar os verdadeiros visitantes do site</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
             <button type="button" onClick={load} className="border border-border"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ico n="refresh" size={13} /> Atualizar</span></button>
@@ -1094,7 +1093,7 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
         </div>
 
         <footer className="ea-foot">
-          EspIAn · feito por Weliton em parceria com o Claude · React, TypeScript, Supabase, Vercel, Telegram e Gemini
+          EspIAn · painel de análise de visitas do portfólio do Weliton
         </footer>
       </main>
 
