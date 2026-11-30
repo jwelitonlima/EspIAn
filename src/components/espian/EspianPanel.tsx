@@ -84,6 +84,22 @@ const devName = (d: Device | undefined | null) =>
   d ? `#${d.num}${d.alias ? ` · ${d.alias}` : ""}` : "—";
 const kindChar = (k: string | null | undefined) => (k === "mobile" ? "Celular" : "PC"); // texto puro (usado em <option>)
 
+/* Tela estreita (celular): troca tabelas por cartões e ajusta os gráficos */
+function useNarrow(max = 640) {
+  const q = `(max-width:${max}px)`;
+  const get = () => (typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches);
+  const [n, setN] = useState(get);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const m = window.matchMedia(q);
+    const f = () => setN(m.matches);
+    f();
+    m.addEventListener ? m.addEventListener("change", f) : m.addListener(f);
+    return () => { m.removeEventListener ? m.removeEventListener("change", f) : m.removeListener(f); };
+  }, [q]);
+  return n;
+}
+
 /* Ícones de traço (estilo SF Symbols), sem imagens externas */
 const ICONS: Record<string, string> = {
   phone: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2",
@@ -94,6 +110,9 @@ const ICONS: Record<string, string> = {
   alert: "M12 3l10 18H2L12 3zM12 10v5M12 18h.01",
   close: "M6 6l12 12M18 6L6 18",
   chevron: "M9 6l6 6-6 6",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  chat: "M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
   cursor: "M5 3l14 7-6 2.2L10.8 19 5 3z",
   database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
   bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9zM10.3 21a1.9 1.9 0 0 0 3.4 0",
@@ -347,6 +366,54 @@ export const CSS = `
 .ea .ea-dev small{font-weight:500;font-size:12px;color:var(--ea-muted);margin-left:6px}
 .ea .ea-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 
+/* ───── Celular ───── */
+.ea .ea-tabico{display:none}
+.ea .ea-tabcount{margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);color:inherit;line-height:18px}
+.ea .ea-tab.on .ea-tabcount{background:rgba(0,0,0,.12)}
+.ea button,.ea label,.ea select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ea .ea-vlist{display:flex;flex-direction:column;gap:10px}
+.ea .ea-vcard{display:flex;flex-direction:column;gap:12px;width:100%;padding:14px 16px;text-align:left;border-radius:20px;border:1px solid var(--ea-line);background:rgba(255,255,255,.05)}
+.ea .ea-vcard:active{background:rgba(255,255,255,.1)}
+.ea .ea-vtop{display:flex;align-items:center;gap:12px}
+.ea .ea-vtop .ea-kind{margin-right:0;width:38px;height:38px;border-radius:12px}
+.ea .ea-vmain{display:flex;flex-direction:column;min-width:0;flex:1}
+.ea .ea-vmain b{font-size:15px;font-weight:600;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ea .ea-vmain span{font-size:13px;color:var(--ea-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ea .ea-vtime{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.ea .ea-vtime b{font-size:15px;font-weight:600;letter-spacing:-.015em}
+.ea .ea-vtime span{font-size:12px;color:var(--ea-muted)}
+.ea .ea-vpills{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ea .ea-vnum{font-size:12px;color:var(--ea-muted);margin-left:auto}
+.ea .ea-more{align-self:center;padding:10px 22px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(255,255,255,.09)}
+@media (max-width:640px){
+  .ea .ea-hide-sm{display:none!important}
+  .ea input:not([type=checkbox]),.ea select{font-size:16px!important}
+  .ea .ea-header>div{padding-left:16px;padding-right:16px;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px;gap:8px}
+  .ea .ea-header .ml-auto{gap:6px}
+  .ea .ea-header button{padding:7px 12px}
+  .ea .ea-brand{font-size:19px}
+  .ea .ea-badge{font-size:11px}
+  .ea .ea-appmode main{padding-left:14px;padding-right:14px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .ea .ea-toolbar{padding:12px;gap:10px;border-radius:20px}
+  .ea .ea-toolbar>.ea-seg{display:flex;width:100%;overflow-x:auto}
+  .ea .ea-toolbar .ea-segb{flex:1;padding:9px 8px;font-size:13px}
+  .ea .ea-search{flex:1 1 100%;min-height:44px}
+  .ea .ea-toolbar select{width:100%;max-width:none;min-height:44px}
+  .ea .ea-switch{width:100%;justify-content:space-between;flex-direction:row-reverse;min-height:36px}
+  .ea .ea-hero{padding:22px 20px;border-radius:26px}
+  .ea .ea-tile{padding:16px}
+  .ea .ea-glass{border-radius:20px}
+  .ea .ea-sec-t{font-size:26px}
+  .ea .ea-step{padding:18px}
+  .ea .ea-appmode .ea-tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:auto;max-width:none;justify-content:space-around;gap:2px;padding:6px;border-radius:28px;overflow:visible;background:rgba(28,28,30,.78);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 44px rgba(0,0,0,.7)}
+  .ea .ea-appmode .ea-tab{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border-radius:22px;font-size:10.5px;font-weight:600;color:#8e8e93;background:transparent;box-shadow:none}
+  .ea .ea-appmode .ea-tab.on{color:var(--ea-accent);background:rgba(255,255,255,.1);box-shadow:none}
+  .ea .ea-appmode .ea-tabico{display:block}
+  .ea .ea-appmode .ea-tabcount{position:absolute;top:2px;left:calc(50% + 6px);margin:0;padding:0 5px;font-size:10px;line-height:15px;background:var(--s2);color:#fff}
+  .ea .ea-appmode .ea-tab.on .ea-tabcount{background:var(--s2)}
+  .ea aside{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+
 @keyframes ea-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ea-fade{from{opacity:0}to{opacity:1}}
 @keyframes ea-pulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}70%{box-shadow:0 0 0 8px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
@@ -367,13 +434,14 @@ function niceStep(max: number) {
 type Col = { label: string; value: number; tip: string };
 
 function Columns({ data, aria, wide = false }: { data: Col[]; aria: string; wide?: boolean }) {
-  const W = wide ? 1000 : 640, H = wide ? 230 : 200, L = 34, R = 8, T = 12, B = 24;
+  const narrow = useNarrow();
+  const W = narrow ? 360 : wide ? 1000 : 640, H = narrow ? 190 : wide ? 230 : 200, L = 34, R = 8, T = 12, B = 24;
   const iw = W - L - R, ih = H - T - B;
   const step = niceStep(Math.max(0, ...data.map((d) => d.value)));
   const max = step * 4;
   const slot = iw / Math.max(1, data.length);
   const bw = Math.min(wide ? 30 : 24, slot * 0.7);
-  const every = Math.max(1, Math.ceil(data.length / 8));
+  const every = Math.max(1, Math.ceil(data.length / (narrow ? 5 : 8)));
   const [hot, setHot] = useState<number | null>(null);
   const ticks = [0, step * 2, step * 4];
   const yOf = (v: number) => T + ih - (v / max) * ih;
@@ -442,7 +510,7 @@ function HBars({ rows, unit }: { rows: { label: string; value: number; sub?: str
     <ul className="space-y-3">
       {rows.map((r) => (
         <li key={r.label} className="flex items-center gap-3 text-sm" title={`${r.label}: ${r.value}${unit ? " " + unit : ""}${r.sub ? " · " + r.sub : ""}`}>
-          <span className="w-36 shrink-0 truncate text-foreground sm:w-44" style={{ opacity: .86 }}>{r.label}</span>
+          <span className="w-28 shrink-0 truncate text-foreground sm:w-44" style={{ opacity: .86 }}>{r.label}</span>
           <span className="relative h-2 flex-1" style={{ background: "rgba(255,255,255,.07)", borderRadius: 999 }}>
             <span
               className="absolute left-0 top-0 h-full"
@@ -797,7 +865,35 @@ function VisitDrawer({ s, dev, source, onClose, onOpenDevice }: { s: Session; de
 
 function VisitsTab({ rows, devMap, onOpen }: { rows: Session[]; devMap: Map<string, Device>; onOpen: (s: Session) => void }) {
   const [limit, setLimit] = useState(50);
+  const narrow = useNarrow();
   if (!rows.length) return <p className="ea-glass p-8 text-center text-sm text-muted-foreground">Nenhuma visita com esses filtros.</p>;
+  if (narrow) {
+    return (
+      <div className="ea-vlist">
+        {rows.slice(0, limit).map((s) => {
+          const d = s.device_id ? devMap.get(s.device_id) : undefined;
+          const [dia, hora] = F.dateTime.format(new Date(s.started_at)).split(", ");
+          return (
+            <button key={s.sid} type="button" className="ea-vcard" onClick={() => onOpen(s)}>
+              <span className="ea-vtop">
+                {kindIcon(s.device_kind)}
+                <span className="ea-vmain"><b>{devName(d)}{s.visit_no ? ` · ${s.visit_no}ª visita` : ""}</b><span>{place(s)}</span></span>
+                <span className="ea-vtime"><b>{hora ?? dia}</b><span>{hora ? dia : ""}</span></span>
+              </span>
+              <span className="ea-vpills">
+                {s.ended_at ? <EngPill s={s} /> : <Pill tone="blue">Em andamento</Pill>}
+                <ConfPill s={s} />
+                {s.ended_at && <span className="ea-vnum">{fmtDur(s.duration_s)} · {s.pages ?? 0} {(s.pages ?? 0) === 1 ? "pág." : "págs."} · {s.actions ?? 0} {(s.actions ?? 0) === 1 ? "ação" : "ações"}</span>}
+              </span>
+            </button>
+          );
+        })}
+        {rows.length > limit && (
+          <button type="button" onClick={() => setLimit(limit + 50)} className="ea-more">Mostrar mais ({rows.length - limit})</button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="ea-glass" style={{ overflow: "hidden" }}>
       <div className="overflow-x-auto">
@@ -1022,17 +1118,18 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
     });
   }, [devices, hideOwner, kind, q]);
 
-  const TABS: [typeof tab, string][] = [["overview", "Visão geral"], ["visits", `Visitas (${rows.length})`], ["devices", `Aparelhos (${visibleDevices.length})`], ...(agent ? [["ask", "Pergunte à IA"] as [typeof tab, string]] : [])];
+  const TABS: [typeof tab, string, number?][] = [["overview", "Visão geral"], ["visits", "Visitas", rows.length], ["devices", "Aparelhos", visibleDevices.length], ...(agent ? [["ask", "Pergunte à IA"] as [typeof tab, string]] : [])];
+  const TAB_ICON: Record<string, string> = { overview: "grid", visits: "list", devices: "phone", ask: "chat" };
   const sel = "text-sm";
 
   return (
-    <div className="text-foreground">
+    <div className={`text-foreground${demo ? "" : " ea-appmode"}`}>
       <header className="ea-header">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <h1 className="ea-brand"><Logo /> <span>Esp<i>IA</i>n</span> <span className="text-sm font-normal text-muted-foreground" style={{ letterSpacing: 0 }}>painel</span></h1>
+          <h1 className="ea-brand"><Logo /> <span>Esp<i>IA</i>n</span> <span className="text-sm font-normal text-muted-foreground ea-hide-sm" style={{ letterSpacing: 0 }}>painel</span></h1>
           {demo && <span className="ea-badge"><Ico n="lock" size={12} /> Dados artificiais para preservar os verdadeiros visitantes do site</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-            <button type="button" onClick={load} className="border border-border"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ico n="refresh" size={13} /> Atualizar</span></button>
+            <button type="button" onClick={load} className="border border-border" aria-label="Atualizar"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ico n="refresh" size={13} /> <span className="ea-hide-sm">Atualizar</span></span></button>
             {actions}
           </div>
         </div>
@@ -1063,10 +1160,12 @@ export function EspianPanel({ source, onUnauthorized, actions, demo = false, dee
         </div>
 
         <nav className="ea-tabs" role="tablist">
-          {TABS.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)}
+          {TABS.map(([id, label, count]) => (
+            <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => { setTab(id); try { window.scrollTo({ top: 0 }); } catch {} }}
                     className={`ea-tab ${tab === id ? "on" : ""}`}>
-              {label}
+              <span className="ea-tabico"><Ico n={TAB_ICON[id]} size={22} /></span>
+              <span className="ea-tablabel">{label}</span>
+              {count != null && <span className="ea-tabcount">{count}</span>}
             </button>
           ))}
         </nav>
