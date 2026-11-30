@@ -59,6 +59,18 @@ const ASK_CSS = `
 .ea .ask-send{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#0a84ff;color:#fff;transition:opacity .15s,transform .15s}
 .ea .ask-send:disabled{opacity:0;transform:scale(.6);cursor:default}
 .ea .ask-cap{font-size:12px;line-height:1.5;color:var(--ea-muted);text-align:center}
+@media (max-width:640px){
+  .ea .ask{padding:16px;gap:14px}
+  .ea .ask-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
+  .ea .ask-chips::-webkit-scrollbar{display:none}
+  .ea .ask-chip{flex:none;padding:10px 16px;font-size:14px}
+  .ea .ask-phone{border-radius:24px}
+  .ea .ask-log{min-height:320px;max-height:58vh;max-height:58dvh;padding:12px 14px 6px}
+  .ea .ask-row{max-width:88%}
+  .ea .ask-form{margin:6px 10px 10px}
+  .ea .ask-form input{font-size:16px}
+  .ea .ask-send{width:34px;height:34px}
+}
 `;
 
 const fmtArgs = (a: unknown) => {
