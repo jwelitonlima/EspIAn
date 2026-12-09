@@ -38,7 +38,7 @@ TypeScript, React, Vite, Tailwind CSS, Vercel Functions e cron, Supabase (Postgr
 
 ## Como rodar
 
-1. **Supabase**: no SQL Editor rode `supabase/phase1.sql` e depois `supabase/phase2.sql` (neste, troque `SEU_EMAIL_AQUI` pelo e-mail do admin e execute). Crie o usuário em Authentication e **desative novos cadastros**.
+1. **Supabase**: no SQL Editor rode `supabase/phase1.sql`, depois `supabase/phase2.sql` (neste, troque `SEU_EMAIL_AQUI` pelo e-mail do admin e execute) e por último `supabase/phase3.sql` (limite de requisições e ajustes de segurança). Crie o usuário em Authentication e **desative novos cadastros**.
 2. **Telegram**: crie um bot no @BotFather e descubra o `chat_id` da conversa com ele.
 3. **Variáveis**: copie `.env.example` para `.env.local` (local) e cadastre as mesmas na Vercel. Nomes e explicação estão no arquivo; **nenhum valor vai para o Git**.
 4. **Local**: `npm install` e `npm run dev` (abre em `http://localhost:3000`).
@@ -64,6 +64,7 @@ src/lib/espian.ts       tracker do navegador
 src/pages/Admin.tsx     login + fonte de dados real (/admin)
 src/components/espian/  painel (compartilhado entre /admin e a demo), aba de IA, ferramentas (stats.ts), demo e dados fictícios
 supabase/phase2.sql     tabelas, RLS e função do admin
+supabase/phase3.sql     limite de requisições no banco e search_path fixo
 ```
 
 ## Créditos
