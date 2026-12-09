@@ -46,12 +46,12 @@ const ALERT_TITLE: Record<string, string> = {
   window_open: "🪟 <b>Nova janela aberta</b>",
   contact_click: "📨 <b>Ação de contato</b>",
   download: "📥 <b>Download iniciado</b>",
-  form_submit: "✉️ <b>Formulário enviado</b>",
+  form_sent: "✉️ <b>Formulário enviado</b>",
   error: "🚨 <b>Erro na aplicação</b>",
   rage_click: "⚠️ <b>Cliques repetidos (possível frustração)</b>",
 };
 const ALWAYS_LIVE = new Set(["error", "rage_click"]);
-const INTEREST_TYPES = new Set(["outbound_click", "outbound_open", "window_open", "contact_click", "download", "form_submit"]);
+const INTEREST_TYPES = new Set(["outbound_click", "outbound_open", "window_open", "contact_click", "download", "form_sent"]);
 // Eventos que NÃO indicam que o visitante continua ativo
 const PASSIVE_TYPES = "report_sent,tab_hidden,session_end,page_leave";
 
@@ -552,6 +552,26 @@ async function getSessionEvents(sid: string): Promise<any[]> {
   return rows ?? [];
 }
 
+// Recarregar a página (ou abrir um endereço digitando-o) dispara "pagehide" e "visibilitychange": o
+// rastreador registra "Deixou a aba" e "Sessão encerrada", e logo depois a MESMA aba carrega a página nova
+// na mesma sessão. Isso não é saída do visitante, então essas linhas não entram na linha do tempo.
+const RECARGA_MS = 5000;
+function indicesDeRecarga(lista: { type: string; t: number }[]): Set<number> {
+  const fora = new Set<number>();
+  for (let i = 0; i < lista.length; i++) {
+    if (lista[i].type !== "session_end") continue;
+    let j = i + 1;
+    while (j < lista.length && (lista[j].type === "page_leave" || lista[j].type === "tab_hidden")) j++;
+    const prox = lista[j];
+    if (!prox || prox.type !== "page_view" || prox.t - lista[i].t > RECARGA_MS) continue;
+    fora.add(i);
+    for (let k = 0; k < lista.length; k++) {
+      if (lista[k].type === "tab_hidden" && Math.abs(lista[k].t - lista[i].t) <= 1500) fora.add(k);
+    }
+  }
+  return fora;
+}
+
 function describe(e: any): string | null {
   const m = e.meta || {};
   const lab = e.label ? `"${cut(String(e.label), 50)}"` : "";
@@ -569,7 +589,8 @@ function describe(e: any): string | null {
     case "contact_click": return `Acionou contato ${lab} [${m.kind ?? "contato"}]`;
     case "download": return `Baixou arquivo ${m.href ?? lab}`;
     case "form_focus": return `Iniciou o preenchimento do campo ${lab}`;
-    case "form_submit": return `Enviou o formulário ${lab}`;
+    case "form_submit": return `Tentou enviar o formulário ${lab}`;
+    case "form_sent": return `Formulário ${lab} enviado com sucesso`;
     case "copy": return `Copiou texto (${e.label})`;
     case "tab_hidden": return "Deixou a aba (outra janela ou segundo plano)";
     case "tab_visible": return `Retornou à aba após ${fmtDur(Number(e.value) || 0)}`;
@@ -709,7 +730,9 @@ function buildReport(raw: any[], c: Ctx | null, prev: string | null): { head: st
   let prevD = "";
   let prevT = 0;
   let scroll: { idx: number; path: string } | null = null;
-  for (const e of evs) {
+  const recargas = indicesDeRecarga(evs);
+  for (const [i, e] of evs.entries()) {
+    if (recargas.has(i)) continue;
     const d0 = describe(e);
     if (!d0) continue;
     const d = (e.meta.tab ? `[${e.meta.tab}] ` : "") + d0;

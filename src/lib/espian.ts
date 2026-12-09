@@ -456,6 +456,14 @@ export function initEspian() {
     true
   );
 
+  // O envio só é confirmado pela própria página (ex.: Contato), depois que a validação passa e o serviço
+  // de e-mail responde. O evento "submit" acima registra apenas a tentativa.
+  window.addEventListener("espian:formulario-enviado", (e) => {
+    const nome = clean(String((e as CustomEvent).detail ?? ""), 60) || "formulário";
+    push({ type: "form_sent", label: nome });
+    flush(true);
+  });
+
   document.addEventListener("copy", () => {
     push({ type: "copy", label: `${window.getSelection()?.toString().length ?? 0} caracteres` });
   });
