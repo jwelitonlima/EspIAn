@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHmac, timingSafeEqual } from "crypto";
+import { hashDoIp, ipDaRequisicao, passouDoLimite } from "./_limite.js";
 
 // O relatório espera alguns segundos para ter certeza de que a visita acabou.
 export const config = { maxDuration: 30 };
@@ -816,6 +817,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const ua = String(req.headers["user-agent"] ?? "");
     if (BOT_RE.test(ua)) return res.status(204).end();
+
+    // A checagem de origem acima pode ser falsificada fora do navegador (curl, scripts).
+    // Este limite, contado no banco (supabase/phase3.sql), impede alguém de encher as tabelas
+    // e o Telegram com visitas falsas.
+    if (await passouDoLimite(`collect:${hashDoIp(ipDaRequisicao(req))}`, 90, 60)) {
+      return res.status(429).end();
+    }
 
     let body: any;
     try {
