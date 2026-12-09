@@ -166,7 +166,8 @@ function describe(e: Ev): string | null {
     case "contact_click": return `Acionou contato ${lab} [${m.kind ?? "contato"}]`;
     case "download": return `Baixou arquivo ${m.href ?? lab}`;
     case "form_focus": return `Iniciou o preenchimento do campo ${lab}`;
-    case "form_submit": return `Enviou o formulário ${lab}`;
+    case "form_submit": return `Tentou enviar o formulário ${lab}`;
+    case "form_sent": return `Formulário ${lab} enviado com sucesso`;
     case "copy": return `Copiou texto (${e.label})`;
     case "tab_hidden": return "Deixou a aba (outra janela ou segundo plano)";
     case "tab_visible": return `Retornou à aba após ${fmtDur(e.value)}`;
@@ -177,7 +178,26 @@ function describe(e: Ev): string | null {
     default: return null;
   }
 }
-const IMPORTANT = new Set(["outbound_click", "outbound_open", "window_open", "contact_click", "download", "form_submit", "error", "rage_click"]);
+const IMPORTANT = new Set(["outbound_click", "outbound_open", "window_open", "contact_click", "download", "form_sent", "error", "rage_click"]);
+
+// Recarregar a página (ou abrir um endereço digitando-o) gera "Deixou a aba" e "Sessão encerrada" logo antes
+// de a mesma aba abrir a página nova na mesma sessão. Não é saída do visitante: essas linhas são ocultadas.
+const RECARGA_MS = 5000;
+function indicesDeRecarga(lista: { type: string; t: number }[]): Set<number> {
+  const fora = new Set<number>();
+  for (let i = 0; i < lista.length; i++) {
+    if (lista[i].type !== "session_end") continue;
+    let j = i + 1;
+    while (j < lista.length && (lista[j].type === "page_leave" || lista[j].type === "tab_hidden")) j++;
+    const prox = lista[j];
+    if (!prox || prox.type !== "page_view" || prox.t - lista[i].t > RECARGA_MS) continue;
+    fora.add(i);
+    for (let k = 0; k < lista.length; k++) {
+      if (lista[k].type === "tab_hidden" && Math.abs(lista[k].t - lista[i].t) <= 1500) fora.add(k);
+    }
+  }
+  return fora;
+}
 
 function buildTimeline(evs: Ev[]) {
   const sorted = evs.map((e) => ({ e, t: Number(e.meta?.ts) || Date.parse(e.created_at) })).sort((a, b) => a.t - b.t);
@@ -186,7 +206,9 @@ function buildTimeline(evs: Ev[]) {
   let prevT = 0;
   let scrollIdx = -1;
   let scrollPath = "";
-  for (const { e, t } of sorted) {
+  const recargas = indicesDeRecarga(sorted.map(({ e, t }) => ({ type: e.type, t })));
+  for (const [i, { e, t }] of sorted.entries()) {
+    if (recargas.has(i)) continue;
     const d0 = describe(e);
     if (!d0) continue;
     const text = (e.meta?.tab ? `[${e.meta.tab}] ` : "") + d0;
