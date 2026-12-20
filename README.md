@@ -73,7 +73,7 @@ Emojis do painel: [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0).
 
 ## Como foi feito
 
-O EspIAn foi desenvolvido em parceria com o **Claude** (Anthropic): a IA escreveu o código a partir do que eu pedi, e eu testei em produção e apontei cada problema até funcionar.
+Cada problema foi testado em produção e corrigido até funcionar.
 
 > `api/agent.ts` leva uma cópia do bloco de `src/components/espian/stats.ts` (as Vercel Functions não importam de `src/`). Se mudar as ferramentas, atualize os dois.
 
